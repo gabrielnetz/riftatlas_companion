@@ -40,8 +40,20 @@ describe('filterGames', () => {
 
   it('keeps games from the period', () => {
     expect(filterGames(games, ALL_GAMES, now)).toEqual(games);
-    expect(filterGames(games, { ...ALL_GAMES, period: 'week' }, now)).toEqual([lastWeek, today]);
-    expect(filterGames(games, { ...ALL_GAMES, period: 'latest-session' }, now)).toEqual([today]);
+    expect(filterGames(games, { ...ALL_GAMES, period: { kind: 'week' } }, now)).toEqual([lastWeek, today]);
+    expect(filterGames(games, { ...ALL_GAMES, period: { kind: 'latest-session' } }, now)).toEqual([today]);
+  });
+
+  it('keeps the games of a picked session', () => {
+    const period = { kind: 'session', startedAt: lastWeek.startedAt } as const;
+    expect(filterGames(games, { ...ALL_GAMES, period }, now)).toEqual([lastWeek]);
+  });
+
+  it('keeps whole local days of a date range', () => {
+    const at = (time: string) => game(time, { startedAt: new Date(time).getTime() });
+    const days = [at('2026-11-30T23:59'), at('2026-12-01T00:00'), at('2026-12-02T23:59'), at('2026-12-03T00:00')];
+    const period = { kind: 'range', from: '2026-12-01', to: '2026-12-02' } as const;
+    expect(filterGames(days, { ...ALL_GAMES, period }, now)).toEqual([days[1], days[2]]);
   });
 
   it('keeps first or post-board games, on the play or on the draw', () => {

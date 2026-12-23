@@ -9,6 +9,7 @@ import {
   type GameFilters,
   type LabelKind,
   type LabelPicks,
+  type Period,
 } from '@/src/core/stats/filters';
 import { defaultListNames } from '@/src/core/stats/lists';
 import { matchupMatrix } from '@/src/core/stats/matchups';
@@ -23,7 +24,7 @@ import { LabelPicker } from './labels';
 import { MatchupTable, type Matchup, type RowsBy } from './matchups';
 import { NotesPanel } from './notes';
 import { Sideboarding } from './sideboarding';
-import { NoteList, Results, Session } from './sessions';
+import { NoteList, Results, Session, sessionSpan } from './sessions';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -32,6 +33,13 @@ function latestDeckOf(records: GameRecord[], listName: (record: GameRecord) => s
   const decks = new Map<string, GameRecord['me']['registeredDeck']>();
   for (const record of [...records].sort((a, b) => a.startedAt - b.startedAt)) decks.set(listName(record), record.me.registeredDeck);
   return decks;
+}
+
+// A local day as a date input shows it, such as "2026-12-01".
+function localDay(daysAgo: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 const LABEL_FILTER_TITLES: Record<LabelKind, string> = { list: 'List labels', opponent: 'Opponent labels', match: 'Match labels' };
@@ -113,6 +121,7 @@ export function App() {
       </header>
       <Filters
         filters={filters}
+        sessions={groupSessions(data.records)}
         rowsBy={rowsBy}
         labelPicks={labelPicks}
         labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
@@ -181,6 +190,8 @@ export function App() {
 
 interface FiltersProps {
   filters: GameFilters;
+  // Every session, oldest first.
+  sessions: GameRecord[][];
   rowsBy: RowsBy;
   labelPicks: LabelPicks;
   // The labels in use of each kind.
@@ -190,20 +201,11 @@ interface FiltersProps {
   onLabelPicks: (labelPicks: LabelPicks) => void;
 }
 
-function Filters({ filters, rowsBy, labelPicks, labelOptions, onFilters, onRowsBy, onLabelPicks }: FiltersProps) {
+function Filters(props: FiltersProps) {
+  const { filters, sessions, rowsBy, labelPicks, labelOptions, onFilters, onRowsBy, onLabelPicks } = props;
   return (
     <div className="filters">
-      <Select
-        label="Period"
-        value={filters.period}
-        options={[
-          ['all', 'All time'],
-          ['latest-session', 'Latest session'],
-          ['week', 'Last 7 days'],
-          ['month', 'Last 30 days'],
-        ]}
-        onChange={(period) => onFilters({ ...filters, period })}
-      />
+      <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
       <Select
         label="Games"
         value={filters.game}
@@ -246,6 +248,73 @@ function Filters({ filters, rowsBy, labelPicks, labelOptions, onFilters, onRowsB
           />
         ))}
     </div>
+  );
+}
+
+interface PeriodFilterProps {
+  period: Period;
+  // Every session, oldest first.
+  sessions: GameRecord[][];
+  onPeriod: (period: Period) => void;
+}
+
+// A picked session starts as the latest one, and a date range as the last 7 days.
+function PeriodFilter({ period, sessions, onPeriod }: PeriodFilterProps) {
+  const periodOf = (kind: Period['kind']): Period => {
+    if (kind === 'session') return { kind, startedAt: sessions.at(-1)?.[0]?.startedAt ?? 0 };
+    if (kind === 'range') return { kind, from: localDay(6), to: localDay(0) };
+    return { kind };
+  };
+  return (
+    <>
+      <Select
+        label="Period"
+        value={period.kind}
+        options={[
+          ['all', 'All time'],
+          ['latest-session', 'Latest session'],
+          ['session', 'A session'],
+          ['week', 'Last 7 days'],
+          ['month', 'Last 30 days'],
+          ['range', 'Date range'],
+        ]}
+        onChange={(kind) => onPeriod(periodOf(kind))}
+      />
+      {period.kind === 'session' && (
+        <Select
+          label="Session"
+          value={String(period.startedAt)}
+          options={[...sessions]
+            .reverse()
+            .map((games): [string, string] => [String(games[0]!.startedAt), `${sessionSpan(games)} (${games.length})`])}
+          onChange={(startedAt) => onPeriod({ kind: 'session', startedAt: Number(startedAt) })}
+        />
+      )}
+      {period.kind === 'range' && (
+        <>
+          <DateInput label="From" value={period.from} max={period.to} onChange={(from) => onPeriod({ ...period, from })} />
+          <DateInput label="To" value={period.to} min={period.from} onChange={(to) => onPeriod({ ...period, to })} />
+        </>
+      )}
+    </>
+  );
+}
+
+interface DateInputProps {
+  label: string;
+  value: string;
+  min?: string;
+  max?: string;
+  onChange: (day: string) => void;
+}
+
+// Clearing the input keeps the last day.
+function DateInput({ label, value, min, max, onChange }: DateInputProps) {
+  return (
+    <label className="filter">
+      <span className="muted">{label}</span>
+      <input type="date" value={value} min={min} max={max} onChange={(event) => event.target.value && onChange(event.target.value)} />
+    </label>
   );
 }
 

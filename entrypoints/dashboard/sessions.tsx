@@ -11,6 +11,12 @@ import { SwapsHover } from './sideboarding';
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
+// When the games ran, such as "Mon, 21 Dec, 18:00 to 20:30".
+export function sessionSpan(games: GameRecord[]): string {
+  const startedAt = games[0]!.startedAt;
+  return `${dayFormat.format(startedAt)}, ${timeFormat.format(startedAt)} to ${timeFormat.format(games.at(-1)!.endedAt)}`;
+}
+
 export function Results({ games }: { games: GameRecord[] }) {
   const { wins } = tally(games);
   return (
@@ -63,8 +69,6 @@ interface SessionProps extends MatchLabelStores {
 }
 
 export function Session({ games, notesByGame, cardName, catalog, onReplay, ...labelStores }: SessionProps) {
-  const first = games[0]!;
-  const last = games.at(-1)!;
   // By name: a legend can have several printings, with different card codes.
   const gamesByOpponent = new Map<string, GameRecord[]>();
   for (const game of games) {
@@ -75,9 +79,7 @@ export function Session({ games, notesByGame, cardName, catalog, onReplay, ...la
   return (
     <section className="panel">
       <div className="panel-header">
-        <h2>
-          {dayFormat.format(first.startedAt)}, {timeFormat.format(first.startedAt)} to {timeFormat.format(last.endedAt)}
-        </h2>
+        <h2>{sessionSpan(games)}</h2>
         <Results games={games} />
       </div>
       <ul className="matchups">

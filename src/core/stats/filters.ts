@@ -3,27 +3,59 @@ import { groupSessions } from './sessions';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export type Period =
+  | { kind: 'all' | 'latest-session' | 'week' | 'month' }
+  // A session, by the start of its first game.
+  | { kind: 'session'; startedAt: number }
+  // Whole days in local time, as a date input gives them, such as "2026-12-01".
+  | { kind: 'range'; from: string; to: string };
+
 export interface GameFilters {
-  period: 'all' | 'latest-session' | 'week' | 'month';
+  period: Period;
   // Post-board games are game 2 or later of a match.
   game: 'all' | 'first' | 'post-board';
   turnOrder: 'all' | 'play' | 'draw';
 }
 
-export const ALL_GAMES: GameFilters = { period: 'all', game: 'all', turnOrder: 'all' };
+export const ALL_GAMES: GameFilters = { period: { kind: 'all' }, game: 'all', turnOrder: 'all' };
 
-function periodStart(records: GameRecord[], period: GameFilters['period'], now: number): number {
-  if (period === 'latest-session') return groupSessions(records).at(-1)?.[0]?.startedAt ?? 0;
-  if (period === 'week') return now - 7 * DAY_MS;
-  if (period === 'month') return now - 30 * DAY_MS;
-  return 0;
+function dayStart(day: string, daysLater = 0): number {
+  const date = new Date(`${day}T00:00`);
+  date.setDate(date.getDate() + daysLater);
+  return date.getTime();
+}
+
+function inPeriod(records: GameRecord[], period: Period, now: number): (record: GameRecord) => boolean {
+  switch (period.kind) {
+    case 'all':
+      return () => true;
+    case 'week':
+      return (record) => record.startedAt >= now - 7 * DAY_MS;
+    case 'month':
+      return (record) => record.startedAt >= now - 30 * DAY_MS;
+    case 'latest-session':
+    case 'session': {
+      const sessions = groupSessions(records);
+      const session =
+        period.kind === 'session'
+          ? sessions.find((games) => games[0]!.startedAt === period.startedAt)
+          : sessions.at(-1);
+      const games = new Set(session);
+      return (record) => games.has(record);
+    }
+    case 'range': {
+      const from = dayStart(period.from);
+      const to = dayStart(period.to, 1);
+      return (record) => record.startedAt >= from && record.startedAt < to;
+    }
+  }
 }
 
 export function filterGames(records: GameRecord[], filters: GameFilters, now: number): GameRecord[] {
-  const since = periodStart(records, filters.period, now);
+  const isInPeriod = inPeriod(records, filters.period, now);
   return records.filter(
     (record) =>
-      record.startedAt >= since &&
+      isInPeriod(record) &&
       (filters.game === 'all' || (record.gameNumber === 1) === (filters.game === 'first')) &&
       (filters.turnOrder === 'all' || record.wentFirst === (filters.turnOrder === 'play')),
   );

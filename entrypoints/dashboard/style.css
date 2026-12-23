@@ -84,7 +84,8 @@ h2 {
   gap: 6px;
 }
 
-.filter select {
+.filter select,
+.filter input {
   padding: 3px 6px;
   border: 1px solid var(--border);
   border-radius: 4px;
