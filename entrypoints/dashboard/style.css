@@ -1,0 +1,619 @@
+:root {
+  color-scheme: dark;
+  font: 14px system-ui, sans-serif;
+  --background: #14161b;
+  --surface: #1d2027;
+  --border: #2a2e37;
+  --muted: #9aa0ab;
+  --accent: #e0b84c;
+  --win: #6cc28a;
+  --loss: #e07a6c;
+  /* The chart series color, validated for this surface. */
+  --series-1: #338ced;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: #e8e6e3;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+h2 {
+  font-size: 15px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.page-header,
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.page-header {
+  margin-bottom: 16px;
+}
+
+.panel {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.panel > h2 {
+  margin-bottom: 12px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.selection {
+  margin: -8px 0 16px;
+}
+
+/* Card art: legends as round portraits, battlefields as landscape strips. */
+.art {
+  display: inline-block;
+  flex: none;
+  background: var(--border) no-repeat;
+}
+
+.art.legend,
+.art.card {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-size: 180%;
+  background-position: center 28%;
+}
+
+.art.battlefield {
+  width: 56px;
+  height: 32px;
+  border-radius: 4px;
+  /* Just the art band, between the rules text and the name banner. */
+  background-size: 200%;
+  background-position: center 31%;
+}
+
+.card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.matrix-scroll {
+  overflow-x: auto;
+}
+
+.matrix {
+  border-collapse: collapse;
+}
+
+.matrix th,
+.matrix td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.matrix thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.column-legend {
+  text-align: center;
+}
+
+.column-legend span {
+  display: block;
+  margin-top: 4px;
+}
+
+.row-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: 500;
+}
+
+.deck-trigger {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--muted);
+  background: none;
+  cursor: pointer;
+}
+
+.icon-button {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: inherit;
+}
+
+/* The deck of a list, in the top layer next to its name. */
+.deck-popover {
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block;
+  width: 320px;
+  max-height: 70vh;
+  margin: 6px 0;
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+.decklist h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.decklist p {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.deck-heroes,
+.deck-battlefields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.deck-battlefields {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.deck-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.deck-cards li {
+  display: grid;
+  grid-template-columns: 14px 18px 20px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.deck-cards .art.card {
+  width: 20px;
+  height: 20px;
+}
+
+.cost-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000;
+}
+
+.label-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--background);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+button.list-tag {
+  cursor: pointer;
+}
+
+.list-tag.muted {
+  background: none;
+  color: var(--muted);
+}
+
+.remove-label {
+  padding: 0 0 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.remove-label:hover {
+  color: inherit;
+}
+
+.label-picker {
+  position: relative;
+}
+
+.label-picker summary {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.label-options {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.list-name-input {
+  width: 200px;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--background);
+}
+
+.cell {
+  text-align: center;
+}
+
+.cell button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.matchups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.matchups li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.games {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.games th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+}
+
+.games th,
+.games td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.games th[colspan] {
+  text-align: center;
+}
+
+.replay-button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.replay-button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.swap-tables {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.swap-tables h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.swap-tables th:first-child {
+  width: 1px;
+}
+
+.swap-count {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  color: var(--background);
+  font-weight: 700;
+}
+
+.swap-count.in {
+  background: var(--win);
+}
+
+.swap-count.out {
+  background: var(--loss);
+}
+
+/* The Replay button sits in the last column, so the swaps open to its left. */
+.swaps-popover {
+  position-area: bottom span-left;
+  width: 260px;
+}
+
+.swaps-popover h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.swaps-popover h4:not(:first-child) {
+  margin-top: 10px;
+}
+
+.swap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swap-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.win {
+  color: var(--win);
+}
+
+.loss {
+  color: var(--loss);
+}
+
+.notes-row td {
+  padding-left: 24px;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.label {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--background);
+  color: var(--accent);
+}
+
+.version-group {
+  margin-top: 14px;
+}
+
+.version-group h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tiles {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.tile strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tile .muted {
+  font-size: 12px;
+}
+
+.card-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.card-table th,
+.card-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.card-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  text-align: right;
+  cursor: help;
+}
+
+.card-table thead th:first-child,
+.card-table tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.sort-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.card-table thead th[aria-sort] {
+  color: inherit;
+}
+
+.rate-cell,
+.number-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-cell strong,
+.rate-cell span {
+  display: block;
+}
+
+.rate-cell span {
+  font-size: 11px;
+}
+
+/* Win rate by turn played: one bar per turn bucket, full height is 100%. */
+.turn-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 24px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--muted);
+}
+
+.turn-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 8px;
+  height: 100%;
+}
+
+.turn-bar span {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--series-1);
+}

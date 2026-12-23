@@ -1,0 +1,205 @@
+import type { Card } from '@/src/core/cards/catalog';
+import type { GameNote } from '@/src/core/notes/note';
+import type { GameRecord } from '@/src/core/replay/game-record';
+import { tally } from '@/src/core/stats/matchups';
+import { CardLabel, type CardName } from './cards';
+import { DeckHover } from './deck-view';
+import type { LabelStore } from './hooks';
+import { LabelChips } from './labels';
+import { SwapsHover } from './sideboarding';
+
+const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+
+export function Results({ games }: { games: GameRecord[] }) {
+  const { wins } = tally(games);
+  return (
+    <span className="muted">
+      {games.length} {games.length === 1 ? 'game' : 'games'}, {wins}-{games.length - wins} (
+      {Math.round((wins / games.length) * 100)}%)
+    </span>
+  );
+}
+
+// Labels of the opponent's deck in each match, and of the match itself.
+interface MatchLabelStores {
+  opponentLabels: LabelStore;
+  matchLabels: LabelStore;
+}
+
+// Opens a game's replay; absent when the games have no stored replay.
+export type OnReplay = ((gameKey: string) => void) | undefined;
+
+interface ReplayButtonProps {
+  game: GameRecord;
+  onReplay: OnReplay;
+  cardName: CardName;
+  catalog: Map<string, Card>;
+}
+
+// Hovering it shows the game's swaps when it was sideboarded.
+export function ReplayButton({ game, onReplay, cardName, catalog }: ReplayButtonProps) {
+  return (
+    <SwapsHover game={game} cardName={cardName} catalog={catalog}>
+      <button
+        type="button"
+        className="replay-button"
+        disabled={!onReplay}
+        title={onReplay ? "Open in RiftAtlas's replay viewer" : 'Demo games have no replay'}
+        onClick={() => onReplay?.(game.gameKey)}
+      >
+        Replay
+      </button>
+    </SwapsHover>
+  );
+}
+
+interface SessionProps extends MatchLabelStores {
+  games: GameRecord[];
+  notesByGame: Map<string, GameNote[]>;
+  cardName: CardName;
+  catalog: Map<string, Card>;
+  onReplay: OnReplay;
+}
+
+export function Session({ games, notesByGame, cardName, catalog, onReplay, ...labelStores }: SessionProps) {
+  const first = games[0]!;
+  const last = games.at(-1)!;
+  // By name: a legend can have several printings, with different card codes.
+  const gamesByOpponent = new Map<string, GameRecord[]>();
+  for (const game of games) {
+    const legend = cardName(game.opponent.legend);
+    gamesByOpponent.set(legend, [...(gamesByOpponent.get(legend) ?? []), game]);
+  }
+
+  return (
+    <section className="panel">
+      <div className="panel-header">
+        <h2>
+          {dayFormat.format(first.startedAt)}, {timeFormat.format(first.startedAt)} to {timeFormat.format(last.endedAt)}
+        </h2>
+        <Results games={games} />
+      </div>
+      <ul className="matchups">
+        {[...gamesByOpponent].map(([legend, matchupGames]) => (
+          <li key={legend}>
+            <span className="muted">vs</span>{' '}
+            <CardLabel cardCode={matchupGames[0]!.opponent.legend} name={legend} kind="legend" />{' '}
+            <Results games={matchupGames} />
+          </li>
+        ))}
+      </ul>
+      <table className="games">
+        <thead>
+          <tr>
+            <th rowSpan={2}>Result</th>
+            <th rowSpan={2}>Turn order</th>
+            <th rowSpan={2}>Score</th>
+            <th colSpan={2}>You</th>
+            <th colSpan={2}>Opponent</th>
+            <th colSpan={2}>Labels</th>
+            <th rowSpan={2} />
+          </tr>
+          <tr>
+            <th>Legend</th>
+            <th>Battlefield</th>
+            <th>Legend</th>
+            <th>Battlefield</th>
+            <th>Opponent deck</th>
+            <th>Match</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...games].reverse().map((game) => (
+            <GameRows
+              key={game.gameKey}
+              game={game}
+              notes={notesByGame.get(game.gameKey) ?? []}
+              cardName={cardName}
+              catalog={catalog}
+              onReplay={onReplay}
+              {...labelStores}
+            />
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+interface GameRowsProps extends MatchLabelStores {
+  game: GameRecord;
+  notes: GameNote[];
+  cardName: CardName;
+  catalog: Map<string, Card>;
+  onReplay: OnReplay;
+}
+
+function GameRows({ game, notes, cardName, catalog, onReplay, opponentLabels, matchLabels }: GameRowsProps) {
+  const labelCell = ({ labels, inUse, save }: LabelStore) => (
+    <td>
+      <LabelChips labels={labels.get(game.matchKey) ?? []} inUse={inUse} onSave={(next) => save([game.matchKey], next)} />
+    </td>
+  );
+  // Shows the opponent's deck on hover when RiftAtlas has it.
+  const opponentLegend = <CardLabel cardCode={game.opponent.legend} name={cardName(game.opponent.legend)} kind="legend" />;
+  return (
+    <>
+      <tr>
+        <td>
+          <span className={game.won ? 'win' : 'loss'}>{game.won ? 'Win' : 'Loss'}</span>
+          {game.matchFormat === 'bo1' ? '' : <span className="muted"> G{game.gameNumber}</span>}
+        </td>
+        <td>{game.wentFirst ? 'Play' : 'Draw'}</td>
+        <td>
+          {game.me.score}-{game.opponent.score}
+          {game.endReason === 'score' ? '' : <span className="muted"> ({game.endReason})</span>}
+        </td>
+        <td>
+          <CardLabel cardCode={game.me.legend} name={cardName(game.me.legend)} kind="legend" />
+        </td>
+        <td>
+          <CardLabel cardCode={game.me.battlefield} name={cardName(game.me.battlefield)} kind="battlefield" />
+        </td>
+        <td>
+          {game.opponent.deck ? (
+            <DeckHover deck={game.opponent.deck} catalog={catalog}>
+              {opponentLegend}
+            </DeckHover>
+          ) : (
+            opponentLegend
+          )}
+        </td>
+        <td>
+          <CardLabel cardCode={game.opponent.battlefield} name={cardName(game.opponent.battlefield)} kind="battlefield" />
+        </td>
+        {labelCell(opponentLabels)}
+        {labelCell(matchLabels)}
+        <td>
+          <ReplayButton game={game} onReplay={onReplay} cardName={cardName} catalog={catalog} />
+        </td>
+      </tr>
+      {notes.length > 0 && (
+        <tr className="notes-row">
+          <td colSpan={10}>
+            <NoteList notes={notes} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+export function NoteList({ notes }: { notes: GameNote[] }) {
+  return (
+    <ul className="notes">
+      {notes.map((note) => (
+        <li key={note.id}>
+          {note.turnNumber !== null && <span className="muted">Turn {note.turnNumber}</span>}
+          {note.label && <span className="label">{note.label}</span>}
+          <span>{note.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
