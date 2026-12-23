@@ -1,15 +1,18 @@
 import type { Card } from '@/src/core/cards/catalog';
 import type { GameNote } from '@/src/core/notes/note';
 import type { GameRecord } from '@/src/core/replay/game-record';
-import { tally } from '@/src/core/stats/matchups';
+import { tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
 import { CardLabel, type CardName } from './cards';
 import { DeckHover } from './deck-view';
 import type { LabelStore } from './hooks';
 import { LabelChips } from './labels';
+import { percent, record } from './matchups';
 import { SwapsHover } from './sideboarding';
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+
+const RESULT_UNITS: Record<WinRateBy, [string, string]> = { match: ['match', 'matches'], game: ['game', 'games'] };
 
 // When the games ran, such as "Mon, 21 Dec, 18:00 to 20:30".
 export function sessionSpan(games: GameRecord[]): string {
@@ -17,12 +20,13 @@ export function sessionSpan(games: GameRecord[]): string {
   return `${dayFormat.format(startedAt)}, ${timeFormat.format(startedAt)} to ${timeFormat.format(games.at(-1)!.endedAt)}`;
 }
 
-export function Results({ games }: { games: GameRecord[] }) {
-  const { wins } = tally(games);
+export function Results({ games, winRateBy }: { games: GameRecord[]; winRateBy: WinRateBy }) {
+  const results = tallyBy(winRateBy, games);
+  const [unit, units] = RESULT_UNITS[winRateBy];
   return (
     <span className="muted">
-      {games.length} {games.length === 1 ? 'game' : 'games'}, {wins}-{games.length - wins} (
-      {Math.round((wins / games.length) * 100)}%)
+      {results.games} {results.games === 1 ? unit : units}, {record(results)}
+      {results.games > 0 && ` (${percent(results)})`}
     </span>
   );
 }
@@ -62,13 +66,14 @@ export function ReplayButton({ game, onReplay, cardName, catalog }: ReplayButton
 
 interface SessionProps extends MatchLabelStores {
   games: GameRecord[];
+  winRateBy: WinRateBy;
   notesByGame: Map<string, GameNote[]>;
   cardName: CardName;
   catalog: Map<string, Card>;
   onReplay: OnReplay;
 }
 
-export function Session({ games, notesByGame, cardName, catalog, onReplay, ...labelStores }: SessionProps) {
+export function Session({ games, winRateBy, notesByGame, cardName, catalog, onReplay, ...labelStores }: SessionProps) {
   // By name: a legend can have several printings, with different card codes.
   const gamesByOpponent = new Map<string, GameRecord[]>();
   for (const game of games) {
@@ -80,14 +85,14 @@ export function Session({ games, notesByGame, cardName, catalog, onReplay, ...la
     <section className="panel">
       <div className="panel-header">
         <h2>{sessionSpan(games)}</h2>
-        <Results games={games} />
+        <Results games={games} winRateBy={winRateBy} />
       </div>
       <ul className="matchups">
         {[...gamesByOpponent].map(([legend, matchupGames]) => (
           <li key={legend}>
             <span className="muted">vs</span>{' '}
             <CardLabel cardCode={matchupGames[0]!.opponent.legend} name={legend} kind="legend" />{' '}
-            <Results games={matchupGames} />
+            <Results games={matchupGames} winRateBy={winRateBy} />
           </li>
         ))}
       </ul>

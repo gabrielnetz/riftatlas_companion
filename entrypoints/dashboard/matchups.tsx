@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Card } from '@/src/core/cards/catalog';
 import type { DecklistEntry } from '@/src/core/live/game-state';
 import type { GameRecord } from '@/src/core/replay/game-record';
-import { tally, type MatchupMatrix, type Tally } from '@/src/core/stats/matchups';
+import { tallyBy, type MatchupMatrix, type Tally, type WinRateBy } from '@/src/core/stats/matchups';
 import { CardArt, shortName } from './cards';
 import { DeckHover } from './deck-view';
 import { LabelChips, LabelInput } from './labels';
@@ -19,6 +19,7 @@ export interface Matchup {
 interface MatchupTableProps {
   matrix: MatchupMatrix;
   rowsBy: RowsBy;
+  winRateBy: WinRateBy;
   // The legend card shown for each row and column.
   rowLegend: Map<string, string | null>;
   columnLegend: Map<string, string | null>;
@@ -37,14 +38,25 @@ export const record = ({ wins, games }: Tally) => `${wins}-${games - wins}`;
 export const percent = ({ wins, games }: Tally) => `${Math.round((wins / games) * 100)}%`;
 
 // Green above 50%, red below, stronger the further from even.
-function winRateTint({ wins, games }: Tally): string {
+function winRateTint({ wins, games }: Tally): string | undefined {
+  if (games === 0) return undefined;
   const rate = wins / games;
   const strength = Math.abs(rate - 0.5) * 0.8;
   return rate >= 0.5 ? `rgb(108 194 138 / ${strength})` : `rgb(224 122 108 / ${strength})`;
 }
 
+// Matches can all be tied, when unfinished or split by the filters.
+function WinRate({ results }: { results: Tally }) {
+  if (results.games === 0) return <span className="muted">Tied</span>;
+  return (
+    <>
+      <strong>{percent(results)}</strong> <span className="muted">{record(results)}</span>
+    </>
+  );
+}
+
 export function MatchupTable(props: MatchupTableProps) {
-  const { matrix, rowsBy, rowLegend, columnLegend, rowLabels, rowDeck, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
+  const { matrix, rowsBy, winRateBy, rowLegend, columnLegend, rowLabels, rowDeck, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
   return (
     <section className="panel">
       <h2>Matchups</h2>
@@ -64,7 +76,7 @@ export function MatchupTable(props: MatchupTableProps) {
           </thead>
           <tbody>
             {matrix.rows.map((row) => {
-              const total = tally(matrix.columns.flatMap((column) => matrix.games(row, column)));
+              const total = tallyBy(winRateBy, matrix.columns.flatMap((column) => matrix.games(row, column)));
               return (
                 <tr key={row}>
                   <th className="row-header">
@@ -79,12 +91,13 @@ export function MatchupTable(props: MatchupTableProps) {
                     )}
                   </th>
                   <td className="cell">
-                    <strong>{percent(total)}</strong> <span className="muted">{record(total)}</span>
+                    <WinRate results={total} />
                   </td>
                   {matrix.columns.map((column) => (
                     <MatchupCell
                       key={column}
                       games={matrix.games(row, column)}
+                      winRateBy={winRateBy}
                       selected={selected?.row === row && selected.column === column}
                       onSelect={() => onSelect({ row, column })}
                     />
@@ -99,19 +112,27 @@ export function MatchupTable(props: MatchupTableProps) {
   );
 }
 
-function MatchupCell({ games, selected, onSelect }: { games: GameRecord[]; selected: boolean; onSelect: () => void }) {
+interface MatchupCellProps {
+  games: GameRecord[];
+  winRateBy: WinRateBy;
+  selected: boolean;
+  onSelect: () => void;
+}
+
+// Turn order is per game, so its split on hover counts games.
+function MatchupCell({ games, winRateBy, selected, onSelect }: MatchupCellProps) {
   if (games.length === 0) return <td className="cell" />;
-  const all = tally(games);
-  const onPlay = tally(games.filter((game) => game.wentFirst));
-  const onDraw = tally(games.filter((game) => !game.wentFirst));
+  const all = tallyBy(winRateBy, games);
+  const onPlay = tallyBy('game', games.filter((game) => game.wentFirst));
+  const onDraw = tallyBy('game', games.filter((game) => !game.wentFirst));
   return (
     <td
       className={selected ? 'cell selected' : 'cell'}
       style={{ background: winRateTint(all) }}
-      title={`On the play: ${record(onPlay)}\nOn the draw: ${record(onDraw)}`}
+      title={`Games on the play: ${record(onPlay)}\nGames on the draw: ${record(onDraw)}`}
     >
       <button type="button" onClick={onSelect}>
-        <strong>{percent(all)}</strong> <span className="muted">{record(all)}</span>
+        <WinRate results={all} />
       </button>
     </td>
   );

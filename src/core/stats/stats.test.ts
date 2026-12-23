@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../replay/game-record';
 import { ALL_GAMES, filterByLabels, filterGames, NO_LABEL_PICKS } from './filters';
 import { defaultListNames } from './lists';
-import { matchupMatrix, tally, wilsonInterval } from './matchups';
+import { matchTally, matchupMatrix, tally, wilsonInterval } from './matchups';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 interface GameOptions {
+  matchKey?: string;
+  matchFormat?: string;
   startedAt?: number;
   gameNumber?: number;
   wentFirst?: boolean;
@@ -21,6 +23,8 @@ function game(gameKey: string, options: GameOptions = {}): GameRecord {
   const { startedAt = 0, gameNumber = 1, wentFirst = true, won = true } = options;
   return {
     gameKey,
+    matchKey: options.matchKey ?? gameKey,
+    matchFormat: options.matchFormat ?? 'bo1',
     startedAt,
     endedAt: startedAt + HOUR / 2,
     gameNumber,
@@ -60,6 +64,27 @@ describe('filterGames', () => {
     expect(filterGames(games, { ...ALL_GAMES, game: 'post-board' }, now)).toEqual([today]);
     expect(filterGames(games, { ...ALL_GAMES, game: 'first' }, now)).toEqual([old, lastWeek]);
     expect(filterGames(games, { ...ALL_GAMES, turnOrder: 'draw' }, now)).toEqual([lastWeek]);
+  });
+});
+
+describe('matchTally', () => {
+  it('counts a Bo3 once, won with more game wins, and leaves out a tied one', () => {
+    const bo3 = (gameKey: string, matchKey: string, won: boolean) => game(gameKey, { matchKey, matchFormat: 'bo3', won });
+    const records = [
+      bo3('a1', 'a', true),
+      bo3('a2', 'a', false),
+      bo3('a3', 'a', true),
+      bo3('b1', 'b', false),
+      bo3('b2', 'b', false),
+      bo3('c1', 'c', true),
+      bo3('c2', 'c', false),
+    ];
+    expect(matchTally(records)).toEqual({ wins: 1, games: 2 });
+  });
+
+  it('counts each Bo1 game as a match, even in a shared room', () => {
+    const records = [game('g1', { matchKey: 'room', won: true }), game('g2', { matchKey: 'room', won: false })];
+    expect(matchTally(records)).toEqual({ wins: 1, games: 2 });
   });
 });
 

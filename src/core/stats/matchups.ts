@@ -2,11 +2,33 @@ import type { GameRecord } from '../replay/game-record';
 
 export interface Tally {
   wins: number;
+  // Matches, in a match tally.
   games: number;
 }
 
 export function tally(records: GameRecord[]): Tally {
   return { wins: records.filter((record) => record.won).length, games: records.length };
+}
+
+export type WinRateBy = 'match' | 'game';
+
+// A Bo1 game is a match of its own, even when a room hosts several.
+const matchOf = (record: GameRecord) => (record.matchFormat === 'bo3' ? record.matchKey : record.gameKey);
+
+// A match is won with more game wins than losses. A tied one, unfinished or
+// split by the filters, is left out.
+export function matchTally(records: GameRecord[]): Tally {
+  const winMargins = new Map<string, number>();
+  for (const record of records) {
+    const match = matchOf(record);
+    winMargins.set(match, (winMargins.get(match) ?? 0) + (record.won ? 1 : -1));
+  }
+  const decided = [...winMargins.values()].filter((margin) => margin !== 0);
+  return { wins: decided.filter((margin) => margin > 0).length, games: decided.length };
+}
+
+export function tallyBy(by: WinRateBy, records: GameRecord[]): Tally {
+  return by === 'match' ? matchTally(records) : tally(records);
 }
 
 const Z_95 = 1.96;

@@ -12,7 +12,7 @@ import {
   type Period,
 } from '@/src/core/stats/filters';
 import { defaultListNames } from '@/src/core/stats/lists';
-import { matchupMatrix } from '@/src/core/stats/matchups';
+import { matchupMatrix, type WinRateBy } from '@/src/core/stats/matchups';
 import { groupSessions } from '@/src/core/stats/sessions';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
@@ -63,6 +63,7 @@ export function App() {
   const [filters, setFilters] = useState<GameFilters>(ALL_GAMES);
   const [labelPicks, setLabelPicks] = useState<LabelPicks>(NO_LABEL_PICKS);
   const [rowsBy, setRowsBy] = useState<RowsBy>('list');
+  const [winRateBy, setWinRateBy] = useState<WinRateBy>('match');
   const [selected, setSelected] = useState<Matchup | null>(null);
 
   if (!data) return <p className="page muted">Reading replays...</p>;
@@ -117,16 +118,18 @@ export function App() {
       <header className="page-header">
         <h1>Riftbound Companion</h1>
         {DEMO && <span className="label">Demo data</span>}
-        {games.length > 0 && <Results games={games} />}
+        {games.length > 0 && <Results games={games} winRateBy={winRateBy} />}
       </header>
       <Filters
         filters={filters}
         sessions={groupSessions(data.records)}
         rowsBy={rowsBy}
+        winRateBy={winRateBy}
         labelPicks={labelPicks}
         labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
         onFilters={(next) => changeView(() => setFilters(next))}
         onRowsBy={(next) => changeView(() => setRowsBy(next))}
+        onWinRateBy={setWinRateBy}
         onLabelPicks={(next) => changeView(() => setLabelPicks(next))}
       />
       {data.records.length === 0 && <p className="muted">No games yet. Replays sync while a RiftAtlas tab is open.</p>}
@@ -135,6 +138,7 @@ export function App() {
         <MatchupTable
           matrix={matrix}
           rowsBy={rowsBy}
+          winRateBy={winRateBy}
           rowLegend={new Map(games.flatMap((record) => rowsOf(record).map((row) => [row, record.me.legend])))}
           columnLegend={new Map(games.map((record) => [columnOf(record), record.opponent.legend]))}
           rowLabels={new Map(games.map((record) => [listName(record), labelsOf(record, 'list')]))}
@@ -170,6 +174,7 @@ export function App() {
         <Session
           key={sessionGames[0]!.gameKey}
           games={sessionGames}
+          winRateBy={winRateBy}
           notesByGame={byGame}
           cardName={cardName}
           catalog={catalog}
@@ -193,16 +198,18 @@ interface FiltersProps {
   // Every session, oldest first.
   sessions: GameRecord[][];
   rowsBy: RowsBy;
+  winRateBy: WinRateBy;
   labelPicks: LabelPicks;
   // The labels in use of each kind.
   labelOptions: Record<LabelKind, string[]>;
   onFilters: (filters: GameFilters) => void;
   onRowsBy: (rowsBy: RowsBy) => void;
+  onWinRateBy: (winRateBy: WinRateBy) => void;
   onLabelPicks: (labelPicks: LabelPicks) => void;
 }
 
 function Filters(props: FiltersProps) {
-  const { filters, sessions, rowsBy, labelPicks, labelOptions, onFilters, onRowsBy, onLabelPicks } = props;
+  const { filters, sessions, rowsBy, winRateBy, labelPicks, labelOptions, onFilters, onRowsBy, onWinRateBy, onLabelPicks } = props;
   return (
     <div className="filters">
       <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
@@ -235,6 +242,15 @@ function Filters(props: FiltersProps) {
           ['legend', 'By legend'],
         ]}
         onChange={onRowsBy}
+      />
+      <Select
+        label="Win rate"
+        value={winRateBy}
+        options={[
+          ['match', 'By match'],
+          ['game', 'By game'],
+        ]}
+        onChange={onWinRateBy}
       />
       {(Object.keys(LABEL_FILTER_TITLES) as LabelKind[])
         .filter((kind) => labelOptions[kind].length > 0 || labelPicks[kind].size > 0)
