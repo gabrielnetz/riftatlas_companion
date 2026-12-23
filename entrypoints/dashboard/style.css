@@ -1,21 +1,29 @@
 :root {
   color-scheme: dark;
-  font: 14px system-ui, sans-serif;
-  --background: #14161b;
-  --surface: #1d2027;
-  --border: #2a2e37;
-  --muted: #9aa0ab;
-  --accent: #e0b84c;
-  --win: #6cc28a;
+  font: 14px 'Noto Sans', 'Liberation Sans', system-ui, sans-serif;
+  --background: #090d14;
+  --surface: #0f151f;
+  --raised: #151d2a;
+  --border: #253042;
+  --muted: #8d96a3;
+  --gold: #c8aa6e;
+  --gold-dim: #6f6043;
+  --accent: var(--gold);
+  --win: #5cc597;
   --loss: #e07a6c;
+  /* Matchup cells mix these into the empty cell color by distance from 50%. */
+  --win-fill: #2f9a72;
+  --loss-fill: #b0483c;
+  --cell: #172030;
+  --display: 'C059', 'Nimbus Roman', Georgia, serif;
   /* The chart series color, validated for this surface. */
   --series-1: #338ced;
 }
 
 body {
   margin: 0;
-  background: var(--background);
-  color: #e8e6e3;
+  background: #05080c;
+  color: #ece6d6;
 }
 
 button,
@@ -31,11 +39,21 @@ h2 {
 }
 
 h1 {
-  font-size: 20px;
+  font: 600 26px var(--display);
+  letter-spacing: 0.03em;
+}
+
+h2,
+h3 {
+  font-family: var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
 }
 
 h2 {
-  font-size: 15px;
+  font-size: 19px;
+  font-weight: 600;
 }
 
 .muted {
@@ -43,53 +61,120 @@ h2 {
 }
 
 .page {
-  max-width: 1100px;
+  max-width: 1160px;
   margin: 0 auto;
   padding: 24px;
 }
 
-.page-header,
+/* A gold rule runs from each section title to the panel's edge. */
+.panel > h2,
 .panel-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
+  margin-bottom: 14px;
 }
 
-.page-header {
-  margin-bottom: 16px;
+.panel > h2::after,
+.panel-header::after {
+  content: '';
+  flex: 1;
+  min-width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
 }
 
 .panel {
   margin-bottom: 20px;
-  padding: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border-radius: 8px;
+  background: var(--background);
 }
 
-.panel > h2 {
-  margin-bottom: 12px;
+/* The header: totals over the most played legend's art. */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 136px;
+  margin-bottom: 16px;
+  padding: 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.hero > .art.legend {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+
+.hero-title {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.kpis {
+  position: relative;
+  display: flex;
+  gap: 12px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 104px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
+  background: rgb(5 8 12 / 0.75);
+}
+
+.kpi strong {
+  font: 600 24px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi span {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
-.filter {
+.filter,
+.label-picker summary {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 3px 6px 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
 }
 
 .filter select,
 .filter input {
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
+  padding: 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .link {
@@ -104,7 +189,7 @@ h2 {
   margin: -8px 0 16px;
 }
 
-/* Card art: legends as round portraits, battlefields as landscape strips. */
+/* Card art: legends as gold-ringed medallions, battlefields as landscape strips. */
 .art {
   display: inline-block;
   flex: none;
@@ -120,6 +205,12 @@ h2 {
   background-position: center 28%;
 }
 
+.art.legend {
+  box-shadow:
+    0 0 0 1.5px var(--gold-dim),
+    0 0 0 2.5px #000;
+}
+
 .art.battlefield {
   width: 56px;
   height: 32px;
@@ -127,6 +218,16 @@ h2 {
   /* Just the art band, between the rules text and the name banner. */
   background-size: 200%;
   background-position: center 31%;
+}
+
+.art.backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: transparent;
+  background-size: 110%;
+  background-position: center 18%;
+  opacity: 0.5;
+  mask-image: linear-gradient(to right, transparent 25%, #000 75%);
 }
 
 .card-label {
@@ -140,28 +241,34 @@ h2 {
 }
 
 .matrix {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 3px;
 }
 
 .matrix th,
 .matrix td {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
+  padding: 6px 8px;
   white-space: nowrap;
 }
 
 .matrix thead th {
   color: var(--muted);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .column-legend {
   text-align: center;
 }
 
+.column-legend .art.legend {
+  width: 38px;
+  height: 38px;
+}
+
 .column-legend span {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .row-header {
@@ -191,7 +298,7 @@ h2 {
 }
 
 .icon-button:hover {
-  color: inherit;
+  color: var(--gold);
 }
 
 /* The deck of a list, in the top layer next to its name. */
@@ -201,20 +308,21 @@ h2 {
   width: 320px;
   max-height: 70vh;
   margin: 6px 0;
-  padding: 12px;
+  padding: 14px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
   background: var(--surface);
   color: inherit;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
 }
 
 .decklist h4 {
-  margin: 12px 0 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+  margin: 14px 0 6px;
+  font: 600 14px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
 }
 
 .decklist p {
@@ -235,37 +343,72 @@ h2 {
 }
 
 .deck-cards {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
 }
 
+/* Each card as a row with its art faded in behind the name. */
 .deck-cards li {
+  position: relative;
+  z-index: 0;
   display: grid;
-  grid-template-columns: 14px 18px 20px 1fr;
+  grid-template-columns: 14px 22px 1fr;
   align-items: center;
   gap: 6px;
-  padding: 2px 0;
+  min-height: 26px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--raised);
 }
 
-.deck-cards .art.card {
-  width: 20px;
-  height: 20px;
+.deck-cards .art.card,
+.card-table tbody th .art.card {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 35%;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background-color: transparent;
+  /* Zoomed past the scan's frame on both sides. */
+  background-size: 130%;
+  background-position: center 25%;
+  opacity: 0.55;
+  mask-image: linear-gradient(to right, transparent, #000 70%);
 }
 
+/* The energy cost on a diamond in the card's domain color. */
 .cost-badge {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
+  width: 22px;
+  height: 22px;
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px #000;
+}
+
+.cost-badge::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 3px;
+  background: var(--gem);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: rotate(45deg);
 }
 
 .label-chips {
@@ -275,15 +418,16 @@ h2 {
   gap: 4px;
 }
 
-.list-tag {
+.list-tag,
+.label {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 0 6px;
-  border: 0;
+  border: 1px solid var(--gold-dim);
   border-radius: 3px;
-  background: var(--background);
-  color: var(--accent);
+  background: rgb(200 170 110 / 0.06);
+  color: var(--gold);
   font-size: 12px;
   font-weight: 400;
   white-space: nowrap;
@@ -294,6 +438,8 @@ button.list-tag {
 }
 
 .list-tag.muted {
+  border-style: dashed;
+  border-color: var(--border);
   background: none;
   color: var(--muted);
 }
@@ -315,10 +461,6 @@ button.list-tag {
 }
 
 .label-picker summary {
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
   cursor: pointer;
 }
 
@@ -329,13 +471,18 @@ button.list-tag {
   left: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 100%;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
   background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
   white-space: nowrap;
+}
+
+.label-options input {
+  accent-color: var(--gold);
 }
 
 .list-name-input {
@@ -347,10 +494,32 @@ button.list-tag {
 }
 
 .cell {
+  min-width: 64px;
+  height: 44px;
+  border-radius: 5px;
+  background: var(--cell);
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell strong {
+  display: block;
+  font-size: 15px;
+}
+
+.cell .muted {
+  color: rgb(236 230 214 / 0.6);
+  font-size: 11px;
+}
+
+.cell.total {
+  outline: 1px solid var(--gold-dim);
+  outline-offset: -1px;
+  background: var(--raised);
 }
 
 .cell button {
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -358,15 +527,15 @@ button.list-tag {
 }
 
 .cell.selected {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 
 .matchups {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 20px;
-  margin: 10px 0 12px;
+  margin: 0 0 12px;
   padding: 0;
   list-style: none;
 }
@@ -377,36 +546,66 @@ button.list-tag {
   gap: 6px;
 }
 
+/* Game, note and swap rows as separate bars. */
 .games {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 4px;
 }
 
 .games th {
+  padding: 2px 8px;
   color: var(--muted);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
   text-align: left;
 }
 
-.games th,
-.games td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-}
-
 .games th[colspan] {
+  color: var(--gold);
+  font: 600 13px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
   text-align: center;
 }
 
+.games td {
+  padding: 6px 8px;
+  background: var(--raised);
+}
+
+.games td:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.games td:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+/* A result ribbon down the left edge of each game. */
+.games tr.won td:first-child {
+  box-shadow: inset 3px 0 0 var(--win-fill);
+}
+
+.games tr.lost td:first-child {
+  box-shadow: inset 3px 0 0 var(--loss-fill);
+}
+
 .replay-button {
-  padding: 3px 10px;
-  border: 1px solid var(--border);
+  padding: 3px 12px;
+  border: 1px solid var(--gold-dim);
   border-radius: 4px;
   background: none;
+  color: var(--gold);
   cursor: pointer;
 }
 
+.replay-button:hover:enabled {
+  background: rgb(200 170 110 / 0.1);
+}
+
 .replay-button:disabled {
+  border-color: var(--border);
   color: var(--muted);
   cursor: not-allowed;
 }
@@ -419,7 +618,7 @@ button.list-tag {
 
 .swap-tables h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .swap-tables th:first-child {
@@ -452,9 +651,10 @@ button.list-tag {
 
 .swaps-popover h4 {
   margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+  font: 600 14px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
 }
 
 .swaps-popover h4:not(:first-child) {
@@ -484,8 +684,9 @@ button.list-tag {
   color: var(--loss);
 }
 
-.notes-row td {
+.games tr.notes-row td {
   padding-left: 24px;
+  background: var(--surface);
 }
 
 .notes {
@@ -500,21 +701,14 @@ button.list-tag {
   padding: 2px 0;
 }
 
-.label {
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--background);
-  color: var(--accent);
-}
-
 .version-group {
   margin-top: 14px;
 }
 
 .version-group h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 500;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .tiles {
@@ -527,15 +721,16 @@ button.list-tag {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 140px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  min-width: 150px;
+  padding: 8px 14px;
+  border: 1px solid var(--gold-dim);
   border-radius: 6px;
+  background: var(--surface);
 }
 
 .tile strong {
-  font-size: 20px;
-  font-weight: 600;
+  font: 600 22px var(--display);
+  font-variant-numeric: tabular-nums;
 }
 
 .tile .muted {
@@ -543,15 +738,20 @@ button.list-tag {
 }
 
 .card-table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 2px;
   font-size: 13px;
 }
 
 .card-table th,
 .card-table td {
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
   white-space: nowrap;
+}
+
+.card-table tbody td,
+.card-table tbody th {
+  background: var(--surface);
 }
 
 .card-table thead th {
@@ -568,6 +768,15 @@ button.list-tag {
   font-weight: 400;
 }
 
+/* The card's art fades in behind its name, as in the deck list. */
+.card-table tbody th {
+  position: relative;
+  z-index: 0;
+  min-width: 240px;
+  overflow: hidden;
+  border-radius: 4px 0 0 4px;
+}
+
 .sort-button {
   padding: 0;
   border: 0;
@@ -578,7 +787,7 @@ button.list-tag {
 }
 
 .card-table thead th[aria-sort] {
-  color: inherit;
+  color: var(--gold);
 }
 
 .rate-cell,

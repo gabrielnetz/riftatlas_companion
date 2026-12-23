@@ -1,9 +1,10 @@
+import type { CSSProperties } from 'react';
 import type { Card } from '@/src/core/cards/catalog';
 import { cardArtUrl } from '@/src/shell/ui/card-art';
 import { domainBackground } from '@/src/shell/ui/domain-colors';
 
 export type CardName = (cardCode: string | null) => string;
-type ArtKind = 'legend' | 'battlefield' | 'card';
+type ArtKind = 'legend' | 'battlefield' | 'card' | 'backdrop';
 
 // "Kennen, Heart of the Tempest" becomes "Kennen": enough next to the art.
 export function shortName(name: string): string {
@@ -25,10 +26,10 @@ export function CardLabel({ cardCode, name, kind }: { cardCode: string | null; n
   );
 }
 
-// The card's energy cost on its domain color.
+// The card's energy cost on a gem in its domain color.
 export function CostBadge({ card }: { card: Card | undefined }) {
   return (
-    <span className="cost-badge" style={{ background: domainBackground(card?.domains) }}>
+    <span className="cost-badge" style={{ '--gem': domainBackground(card?.domains) } as CSSProperties}>
       {card?.energyCost}
     </span>
   );

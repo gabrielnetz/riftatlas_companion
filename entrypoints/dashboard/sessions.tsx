@@ -12,7 +12,7 @@ import { SwapsHover } from './sideboarding';
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
-const RESULT_UNITS: Record<WinRateBy, [string, string]> = { match: ['match', 'matches'], game: ['game', 'games'] };
+export const RESULT_UNITS: Record<WinRateBy, [string, string]> = { match: ['match', 'matches'], game: ['game', 'games'] };
 
 // When the games ran, such as "Mon, 21 Dec, 18:00 to 20:30".
 export function sessionSpan(games: GameRecord[]): string {
@@ -152,7 +152,7 @@ function GameRows({ game, notes, cardName, catalog, onReplay, opponentLabels, ma
   const opponentLegend = <CardLabel cardCode={game.opponent.legend} name={cardName(game.opponent.legend)} kind="legend" />;
   return (
     <>
-      <tr>
+      <tr className={game.won ? 'won' : 'lost'}>
         <td>
           <span className={game.won ? 'win' : 'loss'}>{game.won ? 'Win' : 'Loss'}</span>
           {game.matchFormat === 'bo1' ? '' : <span className="muted"> G{game.gameNumber}</span>}

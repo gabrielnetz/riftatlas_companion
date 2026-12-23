@@ -37,12 +37,12 @@ interface MatchupTableProps {
 export const record = ({ wins, games }: Tally) => `${wins}-${games - wins}`;
 export const percent = ({ wins, games }: Tally) => `${Math.round((wins / games) * 100)}%`;
 
-// Green above 50%, red below, stronger the further from even.
+// Green above 50%, red below, stronger the further from even; even stays the empty cell color.
 function winRateTint({ wins, games }: Tally): string | undefined {
   if (games === 0) return undefined;
   const rate = wins / games;
-  const strength = Math.abs(rate - 0.5) * 0.8;
-  return rate >= 0.5 ? `rgb(108 194 138 / ${strength})` : `rgb(224 122 108 / ${strength})`;
+  const strength = Math.round(Math.abs(rate - 0.5) * 170);
+  return `color-mix(in oklab, ${rate >= 0.5 ? 'var(--win-fill)' : 'var(--loss-fill)'} ${strength}%, var(--cell))`;
 }
 
 // Matches can all be tied, when unfinished or split by the filters.
@@ -90,7 +90,7 @@ export function MatchupTable(props: MatchupTableProps) {
                       row
                     )}
                   </th>
-                  <td className="cell">
+                  <td className="cell total">
                     <WinRate results={total} />
                   </td>
                   {matrix.columns.map((column) => (
