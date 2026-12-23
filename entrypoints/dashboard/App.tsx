@@ -11,19 +11,19 @@ import {
   type LabelPicks,
 } from '@/src/core/stats/filters';
 import { defaultListNames } from '@/src/core/stats/lists';
-import { matchupMatrix } from '@/src/core/stats/matchups';
+import { matchupMatrix, tally } from '@/src/core/stats/matchups';
 import { groupSessions } from '@/src/core/stats/sessions';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
 import { CardPerformance } from './card-table';
-import { shortName, type CardName } from './cards';
+import { CardArt, shortName, type CardName } from './cards';
 import { useDeckLabels, useGamesAndNotes, useLabels } from './hooks';
 import { LabelPicker } from './labels';
-import { MatchupTable, type Matchup, type RowsBy } from './matchups';
+import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matchups';
 import { NotesPanel } from './notes';
 import { Sideboarding } from './sideboarding';
-import { NoteList, Results, Session } from './sessions';
+import { NoteList, Session } from './sessions';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -106,11 +106,7 @@ export function App() {
 
   return (
     <main className="page">
-      <header className="page-header">
-        <h1>Riftbound Companion</h1>
-        {DEMO && <span className="label">Demo data</span>}
-        {games.length > 0 && <Results games={games} />}
-      </header>
+      <PageHeader games={games} />
       <Filters
         filters={filters}
         rowsBy={rowsBy}
@@ -176,6 +172,45 @@ export function App() {
         </section>
       )}
     </main>
+  );
+}
+
+// The legend played in most of the games, by card code.
+function mostPlayedLegend(games: GameRecord[]): string | null {
+  const counts = new Map<string | null, number>();
+  for (const game of games) counts.set(game.me.legend, (counts.get(game.me.legend) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+// The shown games' totals over the art of their most played legend.
+function PageHeader({ games }: { games: GameRecord[] }) {
+  const legend = mostPlayedLegend(games);
+  const total = tally(games);
+  return (
+    <header className="hero">
+      <CardArt cardCode={legend} kind="backdrop" />
+      <CardArt cardCode={legend} kind="legend" />
+      <div className="hero-title">
+        <h1>Riftbound Companion</h1>
+        {DEMO && <span className="label">Demo data</span>}
+      </div>
+      {games.length > 0 && (
+        <div className="kpis">
+          <Kpi value={String(games.length)} label={games.length === 1 ? 'Game' : 'Games'} />
+          <Kpi value={record(total)} label="Record" />
+          <Kpi value={percent(total)} label="Win rate" />
+        </div>
+      )}
+    </header>
+  );
+}
+
+function Kpi({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="kpi">
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </div>
   );
 }
 

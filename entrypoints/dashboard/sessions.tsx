@@ -145,7 +145,7 @@ function GameRows({ game, notes, cardName, catalog, onReplay, opponentLabels, ma
   const opponentLegend = <CardLabel cardCode={game.opponent.legend} name={cardName(game.opponent.legend)} kind="legend" />;
   return (
     <>
-      <tr>
+      <tr className={game.won ? 'won' : 'lost'}>
         <td>
           <span className={game.won ? 'win' : 'loss'}>{game.won ? 'Win' : 'Loss'}</span>
           {game.matchFormat === 'bo1' ? '' : <span className="muted"> G{game.gameNumber}</span>}
