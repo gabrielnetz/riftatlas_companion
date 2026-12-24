@@ -15,6 +15,25 @@ export const supabase = createClient(PROJECT_URL, PUBLISHABLE_KEY, {
   auth: { storage: sessionStore, detectSessionInUrl: false },
 });
 
+// PostgREST returns at most this many rows a request.
+const PAGE_SIZE = 1000;
+// Compact replays are about 200 KB each.
+export const REPLAYS_PER_REQUEST = 10;
+
+export type Row = Record<string, unknown>;
+
+// Every row these users uploaded to a table, read a page at a time in the order of orderBy.
+export async function uploadedRows(table: string, columns: string[], uploaders: string[], orderBy: string[]): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = supabase.from(table).select<string, Row>(columns.join(', ')).in('uploader', uploaders);
+    for (const column of orderBy) query = query.order(column);
+    const page = dataOf(await query.range(from, from + PAGE_SIZE - 1));
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
+}
+
 // Supabase reports a failed request in its result; this turns it into a rejection.
 export function dataOf<Data>(result: { data: Data | null; error: { message: string } | null }): Data {
   if (result.error) throw new Error(result.error.message);

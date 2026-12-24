@@ -7,6 +7,7 @@ import {
   PAGE_SCRIPTS_LOADED,
   REPLAY_CAPTURED,
   SAVE_NOTE,
+  UPLOAD_CHANGES,
   type GetStoredReplayMessage,
   type MissingOpponentDecksMessage,
   type MissingReplaysMessage,
@@ -15,10 +16,17 @@ import {
   type PageScriptsLoadedMessage,
   type ReplayCapturedMessage,
   type SaveNoteMessage,
+  type UploadChangesMessage,
 } from '@/src/shell/messages';
+import { uploadChanges } from '@/src/shell/sharing/upload';
 import { refreshCardCatalog } from '@/src/shell/storage/card-catalog';
 import { db } from '@/src/shell/storage/db';
 import { missingGameKeys, missingOpponentDecks, saveReplay } from '@/src/shell/storage/replays';
+
+// Shares new data with the signed-in user's groups; does nothing when signed out.
+function shareChanges(): void {
+  uploadChanges().catch((error) => console.error('[rb-companion] uploading to the groups failed', error));
+}
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
@@ -30,18 +38,21 @@ export default defineBackground(() => {
         | OpponentDeckCapturedMessage
         | SaveNoteMessage
         | PageScriptsLoadedMessage
-        | GetStoredReplayMessage,
+        | GetStoredReplayMessage
+        | UploadChangesMessage,
       _sender,
       sendResponse,
     ) => {
       if (message.type === MISSING_REPLAYS) {
+        // Replays are checked every 10 minutes, which also uploads labels changed since.
+        shareChanges();
         missingGameKeys(message.gameKeys).then(sendResponse);
         return true;
       }
       if (message.type === REPLAY_CAPTURED) {
         // Responding only once saved makes the sender save replays one at a time.
         saveReplay(message.gameKey, message.replay)
-          .catch((error) => console.error('[rb-companion] saving replay failed', error))
+          .then(shareChanges, (error) => console.error('[rb-companion] saving replay failed', error))
           .then(() => sendResponse());
         return true;
       }
@@ -52,13 +63,16 @@ export default defineBackground(() => {
       if (message.type === OPPONENT_DECK_CAPTURED) {
         db.opponentDecks
           .put({ gameKey: message.gameKey, decklist: message.decklist })
-          .catch((error) => console.error('[rb-companion] saving the opponent deck failed', error))
+          .then(shareChanges, (error) => console.error('[rb-companion] saving the opponent deck failed', error))
           .then(() => sendResponse());
         return true;
       }
       if (message.type === SAVE_NOTE) {
         db.notes.add(message.note).then(
-          () => sendResponse(true),
+          () => {
+            shareChanges();
+            sendResponse(true);
+          },
           (error) => {
             console.error('[rb-companion] saving note failed', error);
             sendResponse(false);
@@ -69,6 +83,10 @@ export default defineBackground(() => {
       if (message.type === GET_STORED_REPLAY) {
         db.replays.get(message.gameKey).then((stored) => sendResponse(stored?.replay));
         return true;
+      }
+      if (message.type === UPLOAD_CHANGES) {
+        shareChanges();
+        return;
       }
       if (message.type === PAGE_SCRIPTS_LOADED) {
         refreshCardCatalog(message.scriptUrls)

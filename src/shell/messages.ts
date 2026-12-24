@@ -13,11 +13,17 @@ export const OPEN_NOTE = 'rb-companion:open-note';
 export const SAVE_NOTE = 'rb-companion:save-note';
 export const PAGE_SCRIPTS_LOADED = 'rb-companion:page-scripts-loaded';
 export const MATCH_STATE_MESSAGE = 'rb-companion:match-state-message';
+export const UPLOAD_CHANGES = 'rb-companion:upload-changes';
 
 // A raw match socket message, posted from the page script to the content script.
 export interface MatchStateMessage {
   type: typeof MATCH_STATE_MESSAGE;
   data: string;
+}
+
+// Asks the background to send the signed-in user's groups what they lack.
+export interface UploadChangesMessage {
+  type: typeof UPLOAD_CHANGES;
 }
 
 export interface PageScriptsLoadedMessage {

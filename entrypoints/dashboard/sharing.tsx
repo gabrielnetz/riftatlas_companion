@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState, type FormEvent } from 'react';
+import { UPLOAD_CHANGES, type UploadChangesMessage } from '@/src/shell/messages';
 import { createGroup, displayNames, joinGroup, myGroups, saveDisplayName, type GroupWithInvite } from '@/src/shell/sharing/groups';
 import { supabase } from '@/src/shell/sharing/supabase';
 
@@ -17,6 +18,12 @@ function useSession(): Session | null | undefined {
 export function FriendsDrawer() {
   const session = useSession();
   const [open, setOpen] = useState(false);
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!userId) return;
+    const message: UploadChangesMessage = { type: UPLOAD_CHANGES };
+    browser.runtime.sendMessage(message);
+  }, [userId]);
   if (session === undefined) return null;
   return (
     <>
