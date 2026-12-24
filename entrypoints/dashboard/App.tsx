@@ -44,13 +44,6 @@ function localDay(daysAgo: number): string {
 
 const LABEL_FILTER_TITLES: Record<LabelKind, string> = { list: 'List labels', opponent: 'Opponent labels', match: 'Match labels' };
 
-// A selected matchup compares, in it, every version of the selected row's
-// group: the row itself when it is a label, else its games' group.
-function selectedGroup({ row }: Matchup, rowGames: GameRecord[], groupsOf: (record: GameRecord) => string[]): string {
-  const groups = groupsOf(rowGames[0]!);
-  return groups.includes(row) ? row : groups[0]!;
-}
-
 export function App() {
   const data = useGamesAndNotes(DEMO);
   const catalog = useCardCatalog();
@@ -64,7 +57,7 @@ export function App() {
   const [labelPicks, setLabelPicks] = useState<LabelPicks>(NO_LABEL_PICKS);
   const [rowsBy, setRowsBy] = useState<RowsBy>('list');
   const [winRateBy, setWinRateBy] = useState<WinRateBy>('match');
-  const [selected, setSelected] = useState<Matchup | null>(null);
+  const [selected, setSelected] = useState<Matchup[]>([]);
 
   if (!data) return <p className="page muted">Reading replays...</p>;
 
@@ -95,12 +88,19 @@ export function App() {
 
   const games = filterByLabels(filterGames(data.records, filters, Date.now()), labelPicks, labelsOf);
   const matrix = matchupMatrix(games, rowsOf, columnOf);
-  const shownGames = selected ? matrix.games(selected.row, selected.column) : games;
-  const focus = selected && { column: selected.column, group: selectedGroup(selected, shownGames, groupsOf) };
-  const versionGames = focus
-    ? games.filter((record) => columnOf(record) === focus.column && groupsOf(record).includes(focus.group))
-    : games;
-  const versionGroupsOf = focus ? () => [focus.group] : groupsOf;
+  // A selected row has no column: it is against every opponent.
+  const inSelection = (record: GameRecord, { row, column }: Matchup) =>
+    rowsOf(record).includes(row) && (column === null || columnOf(record) === column);
+  const shownGames = selected.length ? games.filter((record) => selected.some((matchup) => inSelection(record, matchup))) : games;
+  // With a selection, cards are compared per selected row, in its selected games.
+  const selectedRowsOf = (record: GameRecord) => [
+    ...new Set(selected.filter((matchup) => inSelection(record, matchup)).map(({ row }) => row)),
+  ];
+  // The opponents a selected row is limited to, none when the whole row is selected.
+  const selectedOpponents = (row: string) => {
+    const rowSelections = selected.filter((matchup) => matchup.row === row);
+    return rowSelections.some(({ column }) => column === null) ? [] : rowSelections.map(({ column }) => shortName(column!));
+  };
   const sessions = groupSessions(shownGames).reverse();
   const { byGame, unlinked } = linkNotes(data.records, data.notes);
 
@@ -110,7 +110,7 @@ export function App() {
   const openReplay = DEMO ? undefined : (gameKey: string) => browser.tabs.create({ url: replayViewerUrl(gameKey) });
   const changeView = (change: () => void) => {
     change();
-    setSelected(null);
+    setSelected([]);
   };
 
   return (
@@ -147,21 +147,21 @@ export function App() {
           onLabel={(row, labels) => changeView(() => labelStores.list.save(deckKeysOf(row), labels))}
         />
       )}
-      {selected && (
+      {selected.length > 0 && (
         <p className="selection">
-          Games of {selected.row} vs {selected.column}{' '}
-          <button type="button" className="link" onClick={() => setSelected(null)}>
+          Games of {selected.map(({ row, column }) => (column ? `${row} vs ${shortName(column)}` : row)).join('; ')}{' '}
+          <button type="button" className="link" onClick={() => setSelected([])}>
             Show all games
           </button>
         </p>
       )}
       {games.length > 0 && (
         <CardPerformance
-          games={versionGames}
-          groupsOf={versionGroupsOf}
+          games={shownGames}
+          groupsOf={selected.length ? selectedRowsOf : groupsOf}
           cardName={cardName}
           catalog={catalog}
-          opponent={selected?.column ?? null}
+          opponentsOf={selectedOpponents}
         />
       )}
       <Sideboarding games={shownGames} cardName={cardName} catalog={catalog} />

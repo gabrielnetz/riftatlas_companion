@@ -13,7 +13,8 @@ const ROWS_HEADER: Record<RowsBy, string> = { list: 'List', label: 'Label', lege
 
 export interface Matchup {
   row: string;
-  column: string;
+  // Null for the row against every opponent.
+  column: string | null;
 }
 
 interface MatchupTableProps {
@@ -28,11 +29,13 @@ interface MatchupTableProps {
   rowDeck: Map<string, Record<string, DecklistEntry[]>>;
   labelsInUse: string[];
   catalog: Map<string, Card>;
-  selected: Matchup | null;
-  onSelect: (matchup: Matchup) => void;
+  selected: Matchup[];
+  onSelect: (selected: Matchup[]) => void;
   onRename: (row: string, name: string) => void;
   onLabel: (row: string, labels: string[]) => void;
 }
+
+const sameMatchup = (a: Matchup, b: Matchup) => a.row === b.row && a.column === b.column;
 
 export const record = ({ wins, games }: Tally) => `${wins}-${games - wins}`;
 export const percent = ({ wins, games }: Tally) => `${Math.round((wins / games) * 100)}%`;
@@ -57,6 +60,10 @@ function WinRate({ results }: { results: Tally }) {
 
 export function MatchupTable(props: MatchupTableProps) {
   const { matrix, rowsBy, winRateBy, rowLegend, columnLegend, rowLabels, rowDeck, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
+  const isSelected = (matchup: Matchup) => selected.some((other) => sameMatchup(other, matchup));
+  // A click adds a row or cell to the selection, or takes it out when already in.
+  const toggle = (matchup: Matchup) =>
+    onSelect(isSelected(matchup) ? selected.filter((other) => !sameMatchup(other, matchup)) : [...selected, matchup]);
   return (
     <section className="panel">
       <h2>Matchups</h2>
@@ -80,17 +87,18 @@ export function MatchupTable(props: MatchupTableProps) {
               return (
                 <tr key={row}>
                   <th className="row-header">
-                    <CardArt cardCode={rowLegend.get(row)} kind="legend" />
-                    {rowsBy === 'list' ? (
+                    <button type="button" className="row-select" title={`Select the games of ${row}`} onClick={() => toggle({ row, column: null })}>
+                      <CardArt cardCode={rowLegend.get(row)} kind="legend" />
+                      {rowsBy !== 'list' && row}
+                    </button>
+                    {rowsBy === 'list' && (
                       <>
                         <ListName name={row} deck={rowDeck.get(row)!} catalog={catalog} onRename={(name) => onRename(row, name)} />
                         <LabelChips labels={rowLabels.get(row) ?? []} inUse={labelsInUse} onSave={(labels) => onLabel(row, labels)} />
                       </>
-                    ) : (
-                      row
                     )}
                   </th>
-                  <td className="cell total">
+                  <td className={isSelected({ row, column: null }) ? 'cell total selected' : 'cell total'}>
                     <WinRate results={total} />
                   </td>
                   {matrix.columns.map((column) => (
@@ -98,8 +106,8 @@ export function MatchupTable(props: MatchupTableProps) {
                       key={column}
                       games={matrix.games(row, column)}
                       winRateBy={winRateBy}
-                      selected={selected?.row === row && selected.column === column}
-                      onSelect={() => onSelect({ row, column })}
+                      selected={isSelected({ row, column })}
+                      onSelect={() => toggle({ row, column })}
                     />
                   ))}
                 </tr>

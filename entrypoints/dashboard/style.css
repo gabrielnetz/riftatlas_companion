@@ -279,6 +279,28 @@ h2 {
   font-weight: 500;
 }
 
+.row-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-select:hover {
+  color: var(--gold);
+}
+
+.row-select:hover .art.legend {
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    0 0 0 2.5px #000;
+}
+
 .deck-trigger {
   align-self: flex-start;
   padding: 0;
