@@ -64,8 +64,12 @@ export function MatchupTable(props: MatchupTableProps) {
   const { matrix, rowsBy, winRateBy, rowLegend, columnLegend, rowLabels, rowDeck, ownLists, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
   const isSelected = (matchup: Matchup) => selected.some((other) => sameMatchup(other, matchup));
   // A click adds a row or cell to the selection, or takes it out when already in.
-  const toggle = (matchup: Matchup) =>
-    onSelect(isSelected(matchup) ? selected.filter((other) => !sameMatchup(other, matchup)) : [...selected, matchup]);
+  // Adding a cell takes the selected rows out, so cells are picked on their own.
+  const toggle = (matchup: Matchup) => {
+    if (isSelected(matchup)) return onSelect(selected.filter((other) => !sameMatchup(other, matchup)));
+    const kept = matchup.column === null ? selected : selected.filter(({ column }) => column !== null);
+    onSelect([...kept, matchup]);
+  };
   return (
     <section className="panel">
       <h2>Matchups</h2>
@@ -110,7 +114,9 @@ export function MatchupTable(props: MatchupTableProps) {
                     )}
                   </th>
                   <td className={isSelected({ row, column: null }) ? 'cell total selected' : 'cell total'}>
-                    <WinRate results={total} />
+                    <button type="button" onClick={() => toggle({ row, column: null })}>
+                      <WinRate results={total} />
+                    </button>
                   </td>
                   {matrix.columns.map((column) => (
                     <MatchupCell
