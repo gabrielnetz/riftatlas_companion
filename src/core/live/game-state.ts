@@ -63,17 +63,25 @@ export type PatchOperation =
   | { op: 'set_room_fields'; fields: Fields }
   | { op: 'unset_room_fields'; fields: string[] }
   | { op: 'set_player_fields'; playerId: string; fields: Fields }
+  | { op: 'unset_player_fields'; playerId: string; fields: string[] }
   | { op: 'set_board_fields'; playerId: string; fields: Fields }
+  | { op: 'unset_board_fields'; playerId: string; fields: string[] }
   | { op: 'zone_insert'; playerId: string; zone: string; index: number; cards: LiveCard[] }
   | { op: 'zone_remove'; playerId: string; zone: string; cardIds: string[] }
   | { op: 'zone_move'; cardId: string; from: ZoneRef; to: ZoneRef & { index: number }; card?: LiveCard }
+  // Every card of the zone, in its new order.
+  | { op: 'zone_reorder'; playerId: string; zone: string; cardIds: string[] }
+  | { op: 'zone_replace'; playerId: string; zone: string; cards: LiveCard[] }
   | { op: 'patch_card_fields'; playerId: string; zone: string; cardId: string; fields: Fields }
   | { op: 'unset_card_fields'; playerId: string; zone: string; cardId: string; fields: string[] }
   | { op: 'chain_insert'; index: number; entries: LiveChainEntry[] }
   | { op: 'chain_replace'; entries: LiveChainEntry[] }
   | { op: 'chain_remove'; entryIds: string[] }
   | { op: 'log_insert'; index: number; entries: LiveLogEntry[] }
-  | { op: 'log_remove'; entryIds: string[] };
+  | { op: 'log_remove'; entryIds: string[] }
+  | { op: 'log_replace'; entries: LiveLogEntry[] }
+  // The match session and the action clock, which the live game doesn't keep.
+  | { op: 'set_session_fields' | 'unset_session_fields' | 'set_action_clock' | 'clear_action_clock' };
 
 export interface SnapshotMessage {
   type: 'authoritative_snapshot';
@@ -163,8 +171,14 @@ function applyOperation(game: LiveGame, operation: PatchOperation): void {
     case 'set_player_fields':
       Object.assign(findPlayer(game, operation.playerId), operation.fields);
       break;
+    case 'unset_player_fields':
+      unsetFields(findPlayer(game, operation.playerId), operation.fields);
+      break;
     case 'set_board_fields':
       Object.assign(findPlayer(game, operation.playerId).board, operation.fields);
+      break;
+    case 'unset_board_fields':
+      unsetFields(findPlayer(game, operation.playerId).board, operation.fields);
       break;
     case 'zone_insert':
       mutableZone(game, operation).splice(operation.index, 0, ...operation.cards);
@@ -178,6 +192,18 @@ function applyOperation(game: LiveGame, operation: PatchOperation): void {
       mutableZone(game, operation.to).splice(operation.to.index, 0, card);
       break;
     }
+    case 'zone_reorder': {
+      const zone = mutableZone(game, operation);
+      const reordered = operation.cardIds.map((cardId) => findCard(game, operation, cardId));
+      if (reordered.length !== zone.length) {
+        throw new Error(`Reorder of ${operation.playerId} ${operation.zone} gives ${reordered.length} of its ${zone.length} cards`);
+      }
+      zone.splice(0, zone.length, ...reordered);
+      break;
+    }
+    case 'zone_replace':
+      findPlayer(game, operation.playerId).board[operation.zone] = operation.cards;
+      break;
     case 'patch_card_fields':
       Object.assign(findCard(game, operation, operation.cardId), operation.fields);
       break;
@@ -198,6 +224,14 @@ function applyOperation(game: LiveGame, operation: PatchOperation): void {
       break;
     case 'log_remove':
       removeById(game.gameplayLog, operation.entryIds);
+      break;
+    case 'log_replace':
+      game.gameplayLog = operation.entries;
+      break;
+    case 'set_session_fields':
+    case 'unset_session_fields':
+    case 'set_action_clock':
+    case 'clear_action_clock':
       break;
     default:
       throw new Error(`Unknown patch operation ${(operation as { op: string }).op}`);
