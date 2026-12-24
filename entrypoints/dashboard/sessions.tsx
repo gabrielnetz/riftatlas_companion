@@ -71,9 +71,11 @@ interface SessionProps extends MatchLabelStores {
   cardName: CardName;
   catalog: Map<string, Card>;
   onReplay: OnReplay;
+  // A group-mate's name for their games; null for the user's.
+  playerName: (game: GameRecord) => string | null;
 }
 
-export function Session({ games, winRateBy, notesByGame, cardName, catalog, onReplay, ...labelStores }: SessionProps) {
+export function Session({ games, winRateBy, notesByGame, cardName, catalog, onReplay, playerName, ...labelStores }: SessionProps) {
   // By name: a legend can have several printings, with different card codes.
   const gamesByOpponent = new Map<string, GameRecord[]>();
   for (const game of games) {
@@ -102,7 +104,7 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
             <th rowSpan={2}>Result</th>
             <th rowSpan={2}>Turn order</th>
             <th rowSpan={2}>Score</th>
-            <th colSpan={2}>You</th>
+            <th colSpan={2}>Player</th>
             <th colSpan={2}>Opponent</th>
             <th colSpan={2}>Labels</th>
             <th rowSpan={2} />
@@ -122,6 +124,7 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
               key={game.gameKey}
               game={game}
               notes={notesByGame.get(game.gameKey) ?? []}
+              playerName={playerName(game)}
               cardName={cardName}
               catalog={catalog}
               onReplay={onReplay}
@@ -136,16 +139,21 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
 
 interface GameRowsProps extends MatchLabelStores {
   game: GameRecord;
+  playerName: string | null;
   notes: GameNote[];
   cardName: CardName;
   catalog: Map<string, Card>;
   onReplay: OnReplay;
 }
 
-function GameRows({ game, notes, cardName, catalog, onReplay, opponentLabels, matchLabels }: GameRowsProps) {
+function GameRows({ game, playerName, notes, cardName, catalog, onReplay, opponentLabels, matchLabels }: GameRowsProps) {
   const labelCell = ({ labels, inUse, save }: LabelStore) => (
     <td>
-      <LabelChips labels={labels.get(game.matchKey) ?? []} inUse={inUse} onSave={(next) => save([game.matchKey], next)} />
+      <LabelChips
+        labels={labels.get(game.matchKey) ?? []}
+        inUse={inUse}
+        onSave={game.player ? undefined : (next) => save([game.matchKey], next)}
+      />
     </td>
   );
   // Shows the opponent's deck on hover when RiftAtlas has it.
@@ -163,6 +171,7 @@ function GameRows({ game, notes, cardName, catalog, onReplay, opponentLabels, ma
           {game.endReason === 'score' ? '' : <span className="muted"> ({game.endReason})</span>}
         </td>
         <td>
+          {playerName && <span className="muted">{playerName} </span>}
           <CardLabel cardCode={game.me.legend} name={cardName(game.me.legend)} kind="legend" />
         </td>
         <td>
@@ -201,7 +210,7 @@ export function NoteList({ notes }: { notes: GameNote[] }) {
   return (
     <ul className="notes">
       {notes.map((note) => (
-        <li key={note.id}>
+        <li key={`${note.roomCode}:${note.createdAt}`}>
           {note.turnNumber !== null && <span className="muted">Turn {note.turnNumber}</span>}
           {note.label && <span className="label">{note.label}</span>}
           <span>{note.text}</span>

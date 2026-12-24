@@ -34,12 +34,24 @@ interface LabelChipsProps {
   labels: string[];
   // Labels already in use, suggested when adding one.
   inUse: string[];
-  onSave: (labels: string[]) => void;
+  // Absent for labels the user cannot change, such as a group-mate's.
+  onSave?: (labels: string[]) => void;
 }
 
 export function LabelChips({ labels, inUse, onSave }: LabelChipsProps) {
   const [adding, setAdding] = useState(false);
   const suggestions = useId();
+  if (!onSave) {
+    return (
+      <span className="label-chips">
+        {labels.map((label) => (
+          <span key={label} className="list-tag">
+            {label}
+          </span>
+        ))}
+      </span>
+    );
+  }
   const add = (value: string) => {
     const label = value.trim();
     if (label && !labels.includes(label)) onSave([...labels, label]);

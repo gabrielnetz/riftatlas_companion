@@ -26,6 +26,8 @@ interface MatchupTableProps {
   // The labels and latest deck of each list row, and every list label in use.
   rowLabels: Map<string, string[]>;
   rowDeck: Map<string, Record<string, DecklistEntry[]>>;
+  // The user's own list rows, the only ones they can rename or label.
+  ownLists: Set<string>;
   labelsInUse: string[];
   catalog: Map<string, Card>;
   selected: Matchup | null;
@@ -56,7 +58,7 @@ function WinRate({ results }: { results: Tally }) {
 }
 
 export function MatchupTable(props: MatchupTableProps) {
-  const { matrix, rowsBy, winRateBy, rowLegend, columnLegend, rowLabels, rowDeck, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
+  const { matrix, rowsBy, winRateBy, rowLegend, columnLegend, rowLabels, rowDeck, ownLists, labelsInUse, catalog, selected, onSelect, onRename, onLabel } = props;
   return (
     <section className="panel">
       <h2>Matchups</h2>
@@ -83,8 +85,17 @@ export function MatchupTable(props: MatchupTableProps) {
                     <CardArt cardCode={rowLegend.get(row)} kind="legend" />
                     {rowsBy === 'list' ? (
                       <>
-                        <ListName name={row} deck={rowDeck.get(row)!} catalog={catalog} onRename={(name) => onRename(row, name)} />
-                        <LabelChips labels={rowLabels.get(row) ?? []} inUse={labelsInUse} onSave={(labels) => onLabel(row, labels)} />
+                        <ListName
+                          name={row}
+                          deck={rowDeck.get(row)!}
+                          catalog={catalog}
+                          onRename={ownLists.has(row) ? (name) => onRename(row, name) : undefined}
+                        />
+                        <LabelChips
+                          labels={rowLabels.get(row) ?? []}
+                          inUse={labelsInUse}
+                          onSave={ownLists.has(row) ? (labels) => onLabel(row, labels) : undefined}
+                        />
                       </>
                     ) : (
                       row
@@ -138,21 +149,31 @@ function MatchupCell({ games, winRateBy, selected, onSelect }: MatchupCellProps)
   );
 }
 
+interface ListNameProps {
+  name: string;
+  deck: Record<string, DecklistEntry[]>;
+  catalog: Map<string, Card>;
+  // Absent for a group-mate's list.
+  onRename?: (name: string) => void;
+}
+
 // The deck shows on hover; an empty name goes back to the default one, and
 // versions given the same name share a row.
-function ListName({ name, deck, catalog, onRename }: { name: string; deck: Record<string, DecklistEntry[]>; catalog: Map<string, Card>; onRename: (name: string) => void }) {
+function ListName({ name, deck, catalog, onRename }: ListNameProps) {
   const [editing, setEditing] = useState(false);
-  if (editing) return <LabelInput value={name} onSave={onRename} onClose={() => setEditing(false)} />;
+  if (editing && onRename) return <LabelInput value={name} onSave={onRename} onClose={() => setEditing(false)} />;
   return (
     <>
       <DeckHover deck={deck} catalog={catalog}>
         {name}
       </DeckHover>
-      <button type="button" className="icon-button" title="Rename" aria-label="Rename" onClick={() => setEditing(true)}>
-        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-          <path d="M11.5 1.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-        </svg>
-      </button>
+      {onRename && (
+        <button type="button" className="icon-button" title="Rename" aria-label="Rename" onClick={() => setEditing(true)}>
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M11.5 1.5l3 3L5 14H2v-3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
     </>
   );
 }

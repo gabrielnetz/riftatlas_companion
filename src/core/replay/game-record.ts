@@ -37,6 +37,8 @@ export interface PlayerSide {
 
 // One finished game from the viewer's side, for the analytics.
 export interface GameRecord {
+  // The group-mate whose game it is, by user id; absent for the user's own games.
+  player?: string;
   gameKey: string;
   // Shared by the games of one match.
   matchKey: string;

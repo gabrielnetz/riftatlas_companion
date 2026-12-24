@@ -1,6 +1,7 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { Card } from '@/src/core/cards/catalog';
 import type { TournamentList } from '@/src/core/decks/riftools';
+import type { Group, GroupMate } from '@/src/core/sharing/group-mates';
 import type { GameNote } from '@/src/core/notes/note';
 import type { EncodedReplay } from '@/src/core/replay/decode';
 import type { GameRecord } from '@/src/core/replay/game-record';
@@ -41,6 +42,18 @@ export interface StoredTournamentLists {
   lists: TournamentList[];
 }
 
+// A group-mate's replay, and the record read from it, by their user id and game key.
+export interface MemberReplay {
+  uploader: string;
+  gameKey: string;
+  capturedAt: number;
+  replay: EncodedReplay;
+}
+
+export interface MemberGameRecord extends StoredGameRecord {
+  uploader: string;
+}
+
 // A name the player gave a list version.
 export interface DeckLabel {
   deckKey: string;
@@ -65,6 +78,11 @@ export const db = new Dexie('riftbound-companion') as Dexie & {
   opponentLabels: EntityTable<Labels, 'key'>;
   opponentDecks: EntityTable<StoredOpponentDeck, 'gameKey'>;
   tournamentLists: EntityTable<StoredTournamentLists, 'legend'>;
+  memberReplays: Table<MemberReplay, [string, string]>;
+  memberRecords: Table<MemberGameRecord, [string, string]>;
+  // Replaced on each download from the user's groups.
+  groupMates: EntityTable<GroupMate, 'userId'>;
+  groups: EntityTable<Group, 'id'>;
 };
 
 db.version(6).stores({
@@ -87,3 +105,10 @@ db.version(7)
 db.version(8).stores({ opponentDecks: 'gameKey' });
 
 db.version(9).stores({ tournamentLists: 'legend' });
+
+db.version(10).stores({
+  memberReplays: '[uploader+gameKey], uploader',
+  memberRecords: '[uploader+gameKey], uploader',
+  groupMates: 'userId',
+  groups: 'id',
+});

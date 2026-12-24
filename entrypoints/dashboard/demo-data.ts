@@ -260,8 +260,8 @@ function playCards(deck: { card: DemoCard; count: number }[], ownTurns: number, 
   return { timeline: seen.map(({ inGame }) => inGame), edge };
 }
 
-export function demoData(now: number, catalog: Card[]): { records: GameRecord[]; notes: GameNote[] } {
-  const random = seededRandom(20261222);
+export function demoData(now: number, catalog: Card[], seed: number): { records: GameRecord[]; notes: GameNote[] } {
+  const random = seededRandom(seed);
   const cardsOf = listCards(catalog, random);
   const nameOf = (cardCode: string) => catalog.find((card) => card.id === cardCode)?.name ?? cardCode;
   const deckRandom = seededRandom(OPPONENT_DECK_SEED);

@@ -1,10 +1,8 @@
+import type { Group } from '@/src/core/sharing/group-mates';
 import { dataOf, supabase } from './supabase';
 
-export interface GroupWithInvite {
-  id: string;
-  name: string;
+export interface GroupWithInvite extends Group {
   inviteCode: string;
-  memberIds: string[];
 }
 
 interface GroupRow {

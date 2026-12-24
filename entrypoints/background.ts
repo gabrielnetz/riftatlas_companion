@@ -1,3 +1,5 @@
+import type { EncodedReplay } from '@/src/core/replay/decode';
+import { splitMemberGameKey } from '@/src/core/sharing/group-mates';
 import {
   GET_STORED_REPLAY,
   MISSING_OPPONENT_DECKS,
@@ -22,6 +24,13 @@ import { uploadChanges } from '@/src/shell/sharing/upload';
 import { refreshCardCatalog } from '@/src/shell/storage/card-catalog';
 import { db } from '@/src/shell/storage/db';
 import { missingGameKeys, missingOpponentDecks, saveReplay } from '@/src/shell/storage/replays';
+
+// The user's own replay of a game, or a group-mate's by the key memberRecord gave it.
+async function storedReplay(gameKey: string): Promise<EncodedReplay | undefined> {
+  const member = splitMemberGameKey(gameKey);
+  if (member) return (await db.memberReplays.get([member.userId, member.gameKey]))?.replay;
+  return (await db.replays.get(gameKey))?.replay;
+}
 
 // Shares new data with the signed-in user's groups; does nothing when signed out.
 function shareChanges(): void {
@@ -81,7 +90,7 @@ export default defineBackground(() => {
         return true;
       }
       if (message.type === GET_STORED_REPLAY) {
-        db.replays.get(message.gameKey).then((stored) => sendResponse(stored?.replay));
+        storedReplay(message.gameKey).then(sendResponse);
         return true;
       }
       if (message.type === UPLOAD_CHANGES) {

@@ -14,8 +14,9 @@ function useSession(): Session | null | undefined {
   return session;
 }
 
-// A tab on the page's edge opens the account, and the groups whose members share their games.
-export function FriendsDrawer() {
+// A tab on the page's edge opens the account, and the groups whose members share
+// their games. onChange runs on signing in and when the user's groups change.
+export function FriendsDrawer({ onChange }: { onChange: () => void }) {
   const session = useSession();
   const [open, setOpen] = useState(false);
   const userId = session?.user.id;
@@ -39,14 +40,14 @@ export function FriendsDrawer() {
               ×
             </button>
           </header>
-          {session ? <Account userId={session.user.id} /> : <SignIn />}
+          {session ? <Account userId={session.user.id} onChange={onChange} /> : <SignIn onSignIn={onChange} />}
         </aside>
       )}
     </>
   );
 }
 
-function SignIn() {
+function SignIn({ onSignIn }: { onSignIn: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,7 +58,8 @@ function SignIn() {
       ? await supabase.auth.signUp(credentials)
       : await supabase.auth.signInWithPassword(credentials);
     if (error) setMessage(error.message);
-    else if (!data.session) setMessage('Confirm the address from the email Supabase sent, then sign in.');
+    else if (data.session) onSignIn();
+    else setMessage('Confirm the address from the email Supabase sent, then sign in.');
   };
   return (
     <form className="friends-form" onSubmit={submit}>
@@ -85,7 +87,7 @@ interface Sharing {
   names: Map<string, string>;
 }
 
-function Account({ userId }: { userId: string }) {
+function Account({ userId, onChange }: { userId: string; onChange: () => void }) {
   const [sharing, setSharing] = useState<Sharing | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const reload = () =>
@@ -99,7 +101,13 @@ function Account({ userId }: { userId: string }) {
 
   const run = (action: Promise<void>) => {
     setMessage(null);
-    action.then(reload, (error: Error) => setMessage(error.message));
+    action.then(
+      () => {
+        reload();
+        onChange();
+      },
+      (error: Error) => setMessage(error.message),
+    );
   };
   if (!sharing) return <p className="muted">{message ?? 'Reading your groups...'}</p>;
   const nameOf = (id: string) => sharing.names.get(id) ?? 'Unnamed';

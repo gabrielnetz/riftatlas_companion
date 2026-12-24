@@ -49,7 +49,7 @@ export function NotesPanel({ games, notesByGame, cardName, catalog, onReplay }: 
         </thead>
         <tbody>
           {shown.map(({ game, note }) => (
-            <tr key={note.id}>
+            <tr key={`${note.roomCode}:${note.createdAt}`}>
               <td>{dateFormat.format(note.createdAt)}</td>
               <td>{legend(game.me.legend)}</td>
               <td>{legend(game.opponent.legend)}</td>

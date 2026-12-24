@@ -14,12 +14,13 @@ import {
 import { defaultListNames } from '@/src/core/stats/lists';
 import { matchupMatrix, tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
 import { groupSessions } from '@/src/core/stats/sessions';
+import { ME, pickedPlayers, playerOptions } from '@/src/core/sharing/players';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
 import { CardPerformance } from './card-table';
 import { CardArt, shortName, type CardName } from './cards';
-import { useDeckLabels, useGamesAndNotes, useLabels } from './hooks';
+import { useDashboardData, useDeckLabels, useLabels } from './hooks';
 import { LabelPicker } from './labels';
 import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matchups';
 import { NotesPanel } from './notes';
@@ -53,7 +54,7 @@ function selectedGroup({ row }: Matchup, rowGames: GameRecord[], groupsOf: (reco
 }
 
 export function App() {
-  const data = useGamesAndNotes(DEMO);
+  const { data, reload } = useDashboardData(DEMO);
   const catalog = useCardCatalog();
   const listNames = useDeckLabels(db.listNames, DEMO);
   const labelStores = {
@@ -62,6 +63,7 @@ export function App() {
     match: useLabels(db.matchLabels, DEMO),
   };
   const [filters, setFilters] = useState<GameFilters>(ALL_GAMES);
+  const [playerPicks, setPlayerPicks] = useState<ReadonlySet<string>>(new Set([ME]));
   const [labelPicks, setLabelPicks] = useState<LabelPicks>(NO_LABEL_PICKS);
   const [rowsBy, setRowsBy] = useState<RowsBy>('list');
   const [winRateBy, setWinRateBy] = useState<WinRateBy>('match');
@@ -70,10 +72,24 @@ export function App() {
   if (!data) return <p className="page muted">Reading replays...</p>;
 
   const cardName: CardName = (cardCode) => (cardCode ? (catalog.get(cardCode)?.name ?? cardCode) : 'Unknown');
-  const defaultNames = defaultListNames(data.records, (cardCode) => shortName(cardName(cardCode)));
-  const listName = (record: GameRecord) => listNames.labels.get(record.me.deckKey) ?? defaultNames.get(record.me.deckKey)!;
+  // Each player's versions are numbered on their own.
+  const defaultNames = new Map(
+    [...Map.groupBy(data.records, (record) => record.player).values()].flatMap((records) => [
+      ...defaultListNames(records, (cardCode) => shortName(cardName(cardCode))),
+    ]),
+  );
+  const playerName = (record: GameRecord) => (record.player ? (data.players.mates.get(record.player) ?? 'Unnamed') : null);
+  // A group-mate's lists show under their name, with their names and labels for them.
+  const listName = (record: GameRecord) => {
+    const names = record.player ? data.mates.listNames : listNames.labels;
+    const name = names.get(record.me.deckKey) ?? defaultNames.get(record.me.deckKey)!;
+    return record.player ? `${playerName(record)}: ${name}` : name;
+  };
   const labelsOf = (record: GameRecord, kind: LabelKind) =>
-    labelStores[kind].labels.get(kind === 'list' ? record.me.deckKey : record.matchKey) ?? [];
+    (record.player ? data.mates.labels[kind] : labelStores[kind].labels).get(kind === 'list' ? record.me.deckKey : record.matchKey) ?? [];
+  const shownPlayers = pickedPlayers(playerPicks, data.players);
+  const playerGames =
+    shownPlayers === 'all' ? data.records : data.records.filter((record) => shownPlayers.has(record.player ?? null));
   // Legends by name: a legend can have several printings, with different card codes.
   const legendName = (record: GameRecord) => cardName(record.me.legend);
   // The list's labels, only the picked ones when some are, or the fallback when it has none.
@@ -94,7 +110,7 @@ export function App() {
       ? (record: GameRecord) => listLabelsOr(record, legendName(record))
       : (record: GameRecord) => [legendName(record)];
 
-  const games = filterByLabels(filterGames(data.records, filters, Date.now()), labelPicks, labelsOf);
+  const games = filterByLabels(filterGames(playerGames, filters, Date.now()), labelPicks, labelsOf);
   const matrix = matchupMatrix(games, rowsOf, columnOf);
   const shownGames = selected ? matrix.games(selected.row, selected.column) : games;
   const focus = selected && { column: selected.column, group: selectedGroup(selected, shownGames, groupsOf) };
@@ -105,9 +121,15 @@ export function App() {
   const sessions = groupSessions(shownGames).reverse();
   const { byGame, unlinked } = linkNotes(data.records, data.notes);
 
+  // Only the user's own lists can be renamed or labelled.
   const deckKeysOf = (row: string) => [
-    ...new Set(data.records.filter((record) => listName(record) === row).map((record) => record.me.deckKey)),
+    ...new Set(data.records.filter((record) => !record.player && listName(record) === row).map((record) => record.me.deckKey)),
   ];
+  // Group-mates' match labels show beside the user's; only the user's can be changed.
+  const sessionLabels = {
+    opponent: { ...labelStores.opponent, labels: new Map([...labelStores.opponent.labels, ...data.mates.labels.opponent]) },
+    match: { ...labelStores.match, labels: new Map([...labelStores.match.labels, ...data.mates.labels.match]) },
+  };
   const openReplay = DEMO ? undefined : (gameKey: string) => browser.tabs.create({ url: replayViewerUrl(gameKey) });
   const changeView = (change: () => void) => {
     change();
@@ -119,12 +141,15 @@ export function App() {
       <PageHeader games={games} winRateBy={winRateBy} />
       <Filters
         filters={filters}
-        sessions={groupSessions(data.records)}
+        sessions={groupSessions(playerGames)}
+        playerOptions={playerOptions(data.players)}
+        playerPicks={playerPicks}
         rowsBy={rowsBy}
         winRateBy={winRateBy}
         labelPicks={labelPicks}
         labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
         onFilters={(next) => changeView(() => setFilters(next))}
+        onPlayerPicks={(next) => changeView(() => setPlayerPicks(next))}
         onRowsBy={(next) => changeView(() => setRowsBy(next))}
         onWinRateBy={setWinRateBy}
         onLabelPicks={(next) => changeView(() => setLabelPicks(next))}
@@ -140,6 +165,7 @@ export function App() {
           columnLegend={new Map(games.map((record) => [columnOf(record), record.opponent.legend]))}
           rowLabels={new Map(games.map((record) => [listName(record), labelsOf(record, 'list')]))}
           rowDeck={latestDeckOf(games, listName)}
+          ownLists={new Set(games.filter((record) => !record.player).map(listName))}
           labelsInUse={labelStores.list.inUse}
           catalog={catalog}
           selected={selected}
@@ -175,8 +201,9 @@ export function App() {
           notesByGame={byGame}
           cardName={cardName}
           catalog={catalog}
-          opponentLabels={labelStores.opponent}
-          matchLabels={labelStores.match}
+          playerName={playerName}
+          opponentLabels={sessionLabels.opponent}
+          matchLabels={sessionLabels.match}
           onReplay={openReplay}
         />
       ))}
@@ -186,7 +213,7 @@ export function App() {
           <NoteList notes={unlinked} />
         </section>
       )}
-      {!DEMO && <FriendsDrawer />}
+      {!DEMO && <FriendsDrawer onChange={reload} />}
     </main>
   );
 }
@@ -235,21 +262,27 @@ interface FiltersProps {
   filters: GameFilters;
   // Every session, oldest first.
   sessions: GameRecord[][];
+  // The user, group-mates and groups whose games can show.
+  playerOptions: string[];
+  playerPicks: ReadonlySet<string>;
   rowsBy: RowsBy;
   winRateBy: WinRateBy;
   labelPicks: LabelPicks;
   // The labels in use of each kind.
   labelOptions: Record<LabelKind, string[]>;
   onFilters: (filters: GameFilters) => void;
+  onPlayerPicks: (picks: ReadonlySet<string>) => void;
   onRowsBy: (rowsBy: RowsBy) => void;
   onWinRateBy: (winRateBy: WinRateBy) => void;
   onLabelPicks: (labelPicks: LabelPicks) => void;
 }
 
 function Filters(props: FiltersProps) {
-  const { filters, sessions, rowsBy, winRateBy, labelPicks, labelOptions, onFilters, onRowsBy, onWinRateBy, onLabelPicks } = props;
+  const { filters, sessions, playerOptions, playerPicks, rowsBy, winRateBy, labelPicks, labelOptions } = props;
+  const { onFilters, onPlayerPicks, onRowsBy, onWinRateBy, onLabelPicks } = props;
   return (
     <div className="filters">
+      {playerOptions.length > 1 && <LabelPicker title="Players" options={playerOptions} picked={playerPicks} onPick={onPlayerPicks} />}
       <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
       <Select
         label="Games"
