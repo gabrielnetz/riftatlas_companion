@@ -93,6 +93,49 @@ describe('applyCommit', () => {
     expect(game.snapshot).not.toHaveProperty('phase');
   });
 
+  it('reorders and replaces zones', () => {
+    const game = gameFromSnapshot(snapshot());
+    applyCommit(
+      game,
+      commit(
+        5,
+        { op: 'zone_reorder', playerId: 'me', zone: 'deck', cardIds: ['deck:1', 'deck:0'] },
+        { op: 'zone_replace', playerId: 'me', zone: 'base', cards: [card('b', 'OGN-002')] },
+      ),
+    );
+    const me = game.snapshot.players[0]!;
+    expect(zoneCards(me, 'deck').map((c) => c.id)).toEqual(['deck:1', 'deck:0']);
+    expect(zoneCards(me, 'base')).toEqual([card('b', 'OGN-002')]);
+  });
+
+  it('rejects a reorder that leaves out cards of the zone', () => {
+    const game = gameFromSnapshot(snapshot());
+    const reorder: PatchOperation = { op: 'zone_reorder', playerId: 'me', zone: 'deck', cardIds: ['deck:1'] };
+    expect(() => applyCommit(game, commit(5, reorder))).toThrow('gives 1 of its 2 cards');
+  });
+
+  it('unsets player and board fields, replaces the log and skips the session and action clock', () => {
+    const game = gameFromSnapshot(snapshot());
+    applyCommit(
+      game,
+      commit(
+        5,
+        { op: 'set_player_fields', playerId: 'me', fields: { selectedBattlefieldCardCode: 'OGN-298' } },
+        { op: 'unset_player_fields', playerId: 'me', fields: ['selectedBattlefieldCardCode'] },
+        { op: 'unset_board_fields', playerId: 'me', fields: ['base'] },
+        { op: 'log_insert', index: 0, entries: [{ id: 'l1' }] },
+        { op: 'log_replace', entries: [{ id: 'l2' }] },
+        { op: 'set_session_fields' },
+        { op: 'set_action_clock' },
+      ),
+    );
+    const me = game.snapshot.players[0]!;
+    expect(me).not.toHaveProperty('selectedBattlefieldCardCode');
+    expect(me.board).not.toHaveProperty('base');
+    expect(game.gameplayLog).toEqual([{ id: 'l2' }]);
+    expect(game.sequence).toBe(5);
+  });
+
   it('keeps the chain and the log', () => {
     const game = gameFromSnapshot(snapshot());
     applyCommit(
