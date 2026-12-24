@@ -43,7 +43,7 @@ export const record = ({ wins, games }: Tally) => `${wins}-${games - wins}`;
 export const percent = ({ wins, games }: Tally) => `${Math.round((wins / games) * 100)}%`;
 
 // Green above 50%, red below, stronger the further from even; even stays the empty cell color.
-function winRateTint({ wins, games }: Tally): string | undefined {
+export function winRateTint({ wins, games }: Tally): string | undefined {
   if (games === 0) return undefined;
   const rate = wins / games;
   const strength = Math.round(Math.abs(rate - 0.5) * 170);
@@ -51,7 +51,7 @@ function winRateTint({ wins, games }: Tally): string | undefined {
 }
 
 // Matches can all be tied, when unfinished or split by the filters.
-function WinRate({ results }: { results: Tally }) {
+export function WinRate({ results }: { results: Tally }) {
   if (results.games === 0) return <span className="muted">Tied</span>;
   return (
     <>

@@ -18,6 +18,7 @@ import { ME, pickedPlayers, playerOptions } from '@/src/core/sharing/players';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
+import { BattlefieldTable } from './battlefields';
 import { CardPerformance } from './card-table';
 import { CardArt, shortName, type CardName } from './cards';
 import { useDashboardData, useDeckLabels, useLabels } from './hooks';
@@ -255,6 +256,7 @@ export function App() {
             opponentsOf={selectedOpponents}
           />
         )}
+        <BattlefieldTable games={shownGames} cardName={cardName} />
         <Sideboarding games={shownGames} cardName={cardName} catalog={catalog} />
         <NotesPanel games={shownGames} notesByGame={byGame} cardName={cardName} catalog={catalog} onReplay={openReplay} />
         {sessions.map((sessionGames) => (
