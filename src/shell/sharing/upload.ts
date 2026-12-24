@@ -1,4 +1,5 @@
 import { mirrorChanges } from '@/src/core/sharing/mirror';
+import { packReplay } from '@/src/core/sharing/replay-transfer';
 import { db } from '@/src/shell/storage/db';
 import { dataOf, REPLAYS_PER_REQUEST, supabase, uploadedRows, type Row } from './supabase';
 
@@ -37,11 +38,13 @@ async function mirror(table: string, keyColumns: string[], columns: string[], us
 async function uploadReplays(userId: string): Promise<void> {
   const gameKeys = await db.replays.toCollection().primaryKeys();
   await uploadMissing('replays', 'game_key', userId, gameKeys, async (keys) =>
-    (await db.replays.bulkGet(keys)).map((stored) => ({
-      game_key: stored!.gameKey,
-      captured_at: stored!.capturedAt,
-      replay: stored!.replay,
-    })),
+    Promise.all(
+      (await db.replays.bulkGet(keys)).map(async (stored) => ({
+        game_key: stored!.gameKey,
+        captured_at: stored!.capturedAt,
+        replay: await packReplay(stored!.replay),
+      })),
+    ),
     REPLAYS_PER_REQUEST,
   );
 }

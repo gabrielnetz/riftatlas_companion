@@ -17,8 +17,8 @@ export const supabase = createClient(PROJECT_URL, PUBLISHABLE_KEY, {
 
 // PostgREST returns at most this many rows a request.
 const PAGE_SIZE = 1000;
-// Compact replays are about 200 KB each.
-export const REPLAYS_PER_REQUEST = 10;
+// Gzipped replays are about 30 KB each, twice that written in hex.
+export const REPLAYS_PER_REQUEST = 25;
 
 export type Row = Record<string, unknown>;
 

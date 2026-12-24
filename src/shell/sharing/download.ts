@@ -1,5 +1,5 @@
-import type { EncodedReplay } from '@/src/core/replay/decode';
 import type { GroupMate } from '@/src/core/sharing/group-mates';
+import { unpackReplay } from '@/src/core/sharing/replay-transfer';
 import type { LabelKind } from '@/src/core/stats/filters';
 import { db } from '@/src/shell/storage/db';
 import { displayNames, myGroups } from './groups';
@@ -25,12 +25,14 @@ async function downloadReplays(mateIds: string[]): Promise<void> {
           .in('game_key', gameKeys.slice(start, start + REPLAYS_PER_REQUEST)),
       );
       await db.memberReplays.bulkPut(
-        rows.map((row) => ({
-          uploader,
-          gameKey: String(row.game_key),
-          capturedAt: Number(row.captured_at),
-          replay: row.replay as EncodedReplay,
-        })),
+        await Promise.all(
+          rows.map(async (row) => ({
+            uploader,
+            gameKey: String(row.game_key),
+            capturedAt: Number(row.captured_at),
+            replay: await unpackReplay(String(row.replay)),
+          })),
+        ),
       );
     }
   }
