@@ -25,6 +25,7 @@ import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matc
 import { NotesPanel } from './notes';
 import { Sideboarding } from './sideboarding';
 import { NoteList, RESULT_UNITS, Session, sessionSpan } from './sessions';
+import { FriendsDrawer } from './sharing';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -185,6 +186,7 @@ export function App() {
           <NoteList notes={unlinked} />
         </section>
       )}
+      {!DEMO && <FriendsDrawer />}
     </main>
   );
 }

@@ -4,7 +4,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
     name: 'Riftbound Companion',
-    permissions: ['downloads', 'offscreen', 'unlimitedStorage'],
+    permissions: ['downloads', 'offscreen', 'storage', 'unlimitedStorage'],
     // RiftAtlas: the background fetches its script chunks to read the card catalog.
     // RiftTools: the side panel fetches tournament lists.
     host_permissions: ['https://play.riftatlas.com/*', 'https://www.riftools.app/*'],
