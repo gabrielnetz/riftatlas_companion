@@ -18,6 +18,11 @@ import { useTournamentLists, type FetchStatus } from './hooks';
 const AVERAGED_LISTS = 5;
 // What the opponent can play on your turn: Reactions at any time, Actions in showdowns.
 const REACTION_KEYWORDS = ['Reaction', 'Action'];
+const CARD_TYPES = [
+  ['Unit', 'Units'],
+  ['Spell', 'Spells'],
+  ['Gear', 'Gear'],
+] as const;
 
 interface OpponentDeckProps {
   legend: string;
@@ -206,7 +211,7 @@ function CardList({ cards, catalog, onRemove, openEnergy }: CardListProps) {
   };
   return (
     <ul className="deck-list">
-      {sortByEnergyCost(cards, catalog).map((card) => (
+      {cards.map((card) => (
         <li key={card.name}>
           <div className={rowClass(card)}>
             <CardStrip cardCode={card.cardCode} name={card.name} count={formatCount(card.copies)} catalog={catalog} />
@@ -235,15 +240,36 @@ interface ShownCardsProps {
   onRemove: (name: string) => void;
 }
 
+// Units, spells, then gear, each with the most expected copies first; cards of
+// another type or missing from the catalog come last.
 function DeckCards({ mainDeck, sideboard, catalog, onRemove }: ShownCardsProps) {
+  const byType = (cards: CardOdds[]) => {
+    // Ties keep the energy cost order.
+    const byCopies = sortByEnergyCost(cards, catalog).sort((a, b) => b.copies - a.copies);
+    const typeOf = (card: CardOdds) => catalog.get(card.cardCode)?.type;
+    const groups = CARD_TYPES.map(([type, title]) => ({ title, cards: byCopies.filter((card) => typeOf(card) === type) }));
+    const other = byCopies.filter((card) => !CARD_TYPES.some(([type]) => typeOf(card) === type));
+    return [...groups, { title: 'Other', cards: other }].filter(({ cards }) => cards.length > 0);
+  };
+  const sideboardGroups = byType(sideboard);
   return (
     <>
-      <CardList cards={mainDeck} catalog={catalog} onRemove={onRemove} />
-      {sideboard.length > 0 && (
-        <>
-          <h3 className="sideboard-heading">Sideboard</h3>
-          <CardList cards={sideboard} catalog={catalog} onRemove={onRemove} />
-        </>
+      {byType(mainDeck).map(({ title, cards }) => (
+        <section key={title}>
+          <h2 className="keyword-heading">{title}</h2>
+          <CardList cards={cards} catalog={catalog} onRemove={onRemove} />
+        </section>
+      ))}
+      {sideboardGroups.length > 0 && (
+        <section>
+          <h2 className="keyword-heading">Sideboard</h2>
+          {sideboardGroups.map(({ title, cards }) => (
+            <Fragment key={title}>
+              <h3 className="sideboard-heading">{title}</h3>
+              <CardList cards={cards} catalog={catalog} onRemove={onRemove} />
+            </Fragment>
+          ))}
+        </section>
       )}
     </>
   );
@@ -252,7 +278,10 @@ function DeckCards({ mainDeck, sideboard, catalog, onRemove }: ShownCardsProps) 
 // The main deck's cards by keyword, then the sideboard's.
 function Reactions({ mainDeck, sideboard, catalog, onRemove, openEnergy }: ShownCardsProps & { openEnergy: number }) {
   const withKeyword = (cards: CardOdds[], keyword: string) =>
-    cards.filter((card) => catalog.get(card.cardCode)?.keywords.includes(keyword));
+    sortByEnergyCost(
+      cards.filter((card) => catalog.get(card.cardCode)?.keywords.includes(keyword)),
+      catalog,
+    );
   const sideboardGroups = REACTION_KEYWORDS.map((keyword) => ({ keyword, cards: withKeyword(sideboard, keyword) })).filter(
     ({ cards }) => cards.length > 0,
   );
