@@ -240,9 +240,12 @@ function playCards(deck: { card: DemoCard; count: number }[], ownTurns: number, 
     hand.push(replacement);
   }
   for (let turn = 1; turn <= ownTurns; turn++) {
-    const drawn = library.shift()!;
-    drawn.inGame.inHandFrom ??= turn;
-    hand.push(drawn);
+    // A list has no cards without a catalog.
+    const drawn = library.shift();
+    if (drawn) {
+      drawn.inGame.inHandFrom ??= turn;
+      hand.push(drawn);
+    }
     let energy = turn + 1;
     for (const copy of [...hand].sort((a, b) => b.card.cost - a.card.cost)) {
       if (copy.card.cost > energy || random() < 0.2) continue;
