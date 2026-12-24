@@ -42,7 +42,7 @@ function localDay(daysAgo: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-const LABEL_FILTER_TITLES: Record<LabelKind, string> = { list: 'List labels', opponent: 'Opponent labels', match: 'Match labels' };
+const LABEL_FILTER_TITLES: Record<LabelKind, string> = { list: 'List', opponent: 'Opponent', match: 'Match' };
 
 // A selected matchup compares, in it, every version of the selected row's
 // group: the row itself when it is a label, else its games' group.
@@ -114,78 +114,84 @@ export function App() {
   };
 
   return (
-    <main className="page">
-      <PageHeader games={games} winRateBy={winRateBy} />
-      <Filters
-        filters={filters}
-        sessions={groupSessions(data.records)}
-        rowsBy={rowsBy}
-        winRateBy={winRateBy}
-        labelPicks={labelPicks}
-        labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
-        onFilters={(next) => changeView(() => setFilters(next))}
-        onRowsBy={(next) => changeView(() => setRowsBy(next))}
-        onWinRateBy={setWinRateBy}
-        onLabelPicks={(next) => changeView(() => setLabelPicks(next))}
-      />
-      {data.records.length === 0 && <p className="muted">No games yet. Replays sync while a RiftAtlas tab is open.</p>}
-      {data.records.length > 0 && games.length === 0 && <p className="muted">No games match these filters.</p>}
-      {games.length > 0 && (
-        <MatchupTable
-          matrix={matrix}
+    <div className="shell">
+      <aside className="sidebar">
+        <h1>Riftbound Companion</h1>
+        {DEMO && <span className="label">Demo data</span>}
+        <Filters
+          filters={filters}
+          sessions={groupSessions(data.records)}
           rowsBy={rowsBy}
           winRateBy={winRateBy}
-          rowLegend={new Map(games.flatMap((record) => rowsOf(record).map((row) => [row, record.me.legend])))}
-          columnLegend={new Map(games.map((record) => [columnOf(record), record.opponent.legend]))}
-          rowLabels={new Map(games.map((record) => [listName(record), labelsOf(record, 'list')]))}
-          rowDeck={latestDeckOf(games, listName)}
-          labelsInUse={labelStores.list.inUse}
-          catalog={catalog}
-          selected={selected}
-          onSelect={setSelected}
-          onRename={(row, name) => changeView(() => listNames.save(deckKeysOf(row), name))}
-          onLabel={(row, labels) => changeView(() => labelStores.list.save(deckKeysOf(row), labels))}
+          labelPicks={labelPicks}
+          labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
+          onFilters={(next) => changeView(() => setFilters(next))}
+          onRowsBy={(next) => changeView(() => setRowsBy(next))}
+          onWinRateBy={setWinRateBy}
+          onLabelPicks={(next) => changeView(() => setLabelPicks(next))}
         />
-      )}
-      {selected && (
-        <p className="selection">
-          Games of {selected.row} vs {selected.column}{' '}
-          <button type="button" className="link" onClick={() => setSelected(null)}>
-            Show all games
-          </button>
-        </p>
-      )}
-      {games.length > 0 && (
-        <CardPerformance
-          games={versionGames}
-          groupsOf={versionGroupsOf}
-          cardName={cardName}
-          catalog={catalog}
-          opponent={selected?.column ?? null}
-        />
-      )}
-      <Sideboarding games={shownGames} cardName={cardName} catalog={catalog} />
-      <NotesPanel games={shownGames} notesByGame={byGame} cardName={cardName} catalog={catalog} onReplay={openReplay} />
-      {sessions.map((sessionGames) => (
-        <Session
-          key={sessionGames[0]!.gameKey}
-          games={sessionGames}
-          winRateBy={winRateBy}
-          notesByGame={byGame}
-          cardName={cardName}
-          catalog={catalog}
-          opponentLabels={labelStores.opponent}
-          matchLabels={labelStores.match}
-          onReplay={openReplay}
-        />
-      ))}
-      {unlinked.length > 0 && (
-        <section className="panel">
-          <h2>Notes without a game</h2>
-          <NoteList notes={unlinked} />
-        </section>
-      )}
-    </main>
+      </aside>
+      <main className="page">
+        {games.length > 0 && <Totals games={games} winRateBy={winRateBy} cardName={cardName} />}
+        {data.records.length === 0 && <p className="muted">No games yet. Replays sync while a RiftAtlas tab is open.</p>}
+        {data.records.length > 0 && games.length === 0 && <p className="muted">No games match these filters.</p>}
+        {games.length > 0 && (
+          <MatchupTable
+            matrix={matrix}
+            rowsBy={rowsBy}
+            winRateBy={winRateBy}
+            rowLegend={new Map(games.flatMap((record) => rowsOf(record).map((row) => [row, record.me.legend])))}
+            columnLegend={new Map(games.map((record) => [columnOf(record), record.opponent.legend]))}
+            rowLabels={new Map(games.map((record) => [listName(record), labelsOf(record, 'list')]))}
+            rowDeck={latestDeckOf(games, listName)}
+            labelsInUse={labelStores.list.inUse}
+            catalog={catalog}
+            selected={selected}
+            onSelect={setSelected}
+            onRename={(row, name) => changeView(() => listNames.save(deckKeysOf(row), name))}
+            onLabel={(row, labels) => changeView(() => labelStores.list.save(deckKeysOf(row), labels))}
+          />
+        )}
+        {selected && (
+          <p className="selection">
+            Games of {selected.row} vs {selected.column}{' '}
+            <button type="button" className="link" onClick={() => setSelected(null)}>
+              Show all games
+            </button>
+          </p>
+        )}
+        {games.length > 0 && (
+          <CardPerformance
+            games={versionGames}
+            groupsOf={versionGroupsOf}
+            cardName={cardName}
+            catalog={catalog}
+            opponent={selected?.column ?? null}
+          />
+        )}
+        <Sideboarding games={shownGames} cardName={cardName} catalog={catalog} />
+        <NotesPanel games={shownGames} notesByGame={byGame} cardName={cardName} catalog={catalog} onReplay={openReplay} />
+        {sessions.map((sessionGames) => (
+          <Session
+            key={sessionGames[0]!.gameKey}
+            games={sessionGames}
+            winRateBy={winRateBy}
+            notesByGame={byGame}
+            cardName={cardName}
+            catalog={catalog}
+            opponentLabels={labelStores.opponent}
+            matchLabels={labelStores.match}
+            onReplay={openReplay}
+          />
+        ))}
+        {unlinked.length > 0 && (
+          <section className="panel">
+            <h2>Notes without a game</h2>
+            <NoteList notes={unlinked} />
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
 
@@ -196,27 +202,25 @@ function mostPlayedLegend(games: GameRecord[]): string | null {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-// The shown games' totals over the art of their most played legend.
-function PageHeader({ games, winRateBy }: { games: GameRecord[]; winRateBy: WinRateBy }) {
+// The shown games' totals, led by their most played legend.
+function Totals({ games, winRateBy, cardName }: { games: GameRecord[]; winRateBy: WinRateBy; cardName: CardName }) {
   const legend = mostPlayedLegend(games);
   const total = tallyBy(winRateBy, games);
   const [unit, units] = RESULT_UNITS[winRateBy];
   return (
-    <header className="hero">
-      <CardArt cardCode={legend} kind="backdrop" />
-      <CardArt cardCode={legend} kind="legend" />
-      <div className="hero-title">
-        <h1>Riftbound Companion</h1>
-        {DEMO && <span className="label">Demo data</span>}
-      </div>
-      {games.length > 0 && (
-        <div className="kpis">
-          <Kpi value={String(total.games)} label={total.games === 1 ? unit : units} />
-          <Kpi value={record(total)} label="Record" />
-          <Kpi value={total.games ? percent(total) : 'Tied'} label="Win rate" />
+    <div className="totals">
+      <div className="kpi lead">
+        <CardArt cardCode={legend} kind="backdrop" />
+        <CardArt cardCode={legend} kind="legend" />
+        <div>
+          <strong>{shortName(cardName(legend))}</strong>
+          <span>Most played</span>
         </div>
-      )}
-    </header>
+      </div>
+      <Kpi value={String(total.games)} label={total.games === 1 ? unit : units} />
+      <Kpi value={record(total)} label="Record" />
+      <Kpi value={total.games ? percent(total) : 'Tied'} label="Win rate" />
+    </div>
   );
 }
 
@@ -246,8 +250,12 @@ interface FiltersProps {
 
 function Filters(props: FiltersProps) {
   const { filters, sessions, rowsBy, winRateBy, labelPicks, labelOptions, onFilters, onRowsBy, onWinRateBy, onLabelPicks } = props;
+  const labelKinds = (Object.keys(LABEL_FILTER_TITLES) as LabelKind[]).filter(
+    (kind) => labelOptions[kind].length > 0 || labelPicks[kind].size > 0,
+  );
   return (
     <div className="filters">
+      <p className="caption">Filters</p>
       <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
       <Select
         label="Games"
@@ -269,6 +277,7 @@ function Filters(props: FiltersProps) {
         ]}
         onChange={(turnOrder) => onFilters({ ...filters, turnOrder })}
       />
+      <p className="caption">View</p>
       <Select
         label="Rows"
         value={rowsBy}
@@ -288,17 +297,22 @@ function Filters(props: FiltersProps) {
         ]}
         onChange={onWinRateBy}
       />
-      {(Object.keys(LABEL_FILTER_TITLES) as LabelKind[])
-        .filter((kind) => labelOptions[kind].length > 0 || labelPicks[kind].size > 0)
-        .map((kind) => (
-          <LabelPicker
-            key={kind}
-            title={LABEL_FILTER_TITLES[kind]}
-            options={labelOptions[kind]}
-            picked={labelPicks[kind]}
-            onPick={(picked) => onLabelPicks({ ...labelPicks, [kind]: picked })}
-          />
-        ))}
+      {labelKinds.length > 0 && (
+        <>
+          <p className="caption">Labels</p>
+          <div className="label-pickers">
+            {labelKinds.map((kind) => (
+              <LabelPicker
+                key={kind}
+                title={LABEL_FILTER_TITLES[kind]}
+                options={labelOptions[kind]}
+                picked={labelPicks[kind]}
+                onPick={(picked) => onLabelPicks({ ...labelPicks, [kind]: picked })}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
