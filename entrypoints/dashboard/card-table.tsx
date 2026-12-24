@@ -217,11 +217,11 @@ interface CardPerformanceProps {
   groupsOf: (record: GameRecord) => string[];
   cardName: CardName;
   catalog: Map<string, Card>;
-  // The opponent legend of the selected matchup, null for every matchup.
-  opponent: string | null;
+  // The opponent legends a group's games are limited to, none for every matchup.
+  opponentsOf: (group: string) => string[];
 }
 
-export function CardPerformance({ games, groupsOf, cardName, catalog, opponent }: CardPerformanceProps) {
+export function CardPerformance({ games, groupsOf, cardName, catalog, opponentsOf }: CardPerformanceProps) {
   const gamesByGroup = new Map<string, GameRecord[]>();
   for (const game of games) {
     for (const group of groupsOf(game)) gamesByGroup.set(group, [...(gamesByGroup.get(group) ?? []), game]);
@@ -231,13 +231,14 @@ export function CardPerformance({ games, groupsOf, cardName, catalog, opponent }
     <section className="panel">
       <div className="panel-header">
         <h2>Cards and mulligans</h2>
-        <span className="muted">{opponent ? `vs ${opponent}` : 'All matchups'}, each win rate with its games and 95% interval</span>
+        <span className="muted">Each win rate with its games and 95% interval</span>
       </div>
       {[...gamesByGroup].map(([group, groupGames]) => (
         <div key={group} className="version-group">
           <h3 className="card-label">
             <CardArt cardCode={groupGames[0]!.me.legend} kind="legend" />
             {group}
+            {opponentsOf(group).length > 0 && <span className="muted">vs {opponentsOf(group).join(', ')}</span>}
           </h3>
           <MulliganTiles games={groupGames} />
           <CardTable games={groupGames} cardName={cardName} catalog={catalog} />
