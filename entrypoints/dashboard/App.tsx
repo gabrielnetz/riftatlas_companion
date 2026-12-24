@@ -44,6 +44,53 @@ function localDay(daysAgo: number): string {
 
 const LABEL_FILTER_TITLES: Record<LabelKind, string> = { list: 'List', opponent: 'Opponent', match: 'Match' };
 
+const PERIOD_OPTIONS: [Period['kind'], string][] = [
+  ['all', 'All time'],
+  ['latest-session', 'Latest session'],
+  ['session', 'A session'],
+  ['week', 'Last 7 days'],
+  ['month', 'Last 30 days'],
+  ['range', 'Date range'],
+];
+const GAME_OPTIONS: [GameFilters['game'], string][] = [
+  ['all', 'All games'],
+  ['first', 'Game 1'],
+  ['post-board', 'Post-board'],
+];
+const TURN_ORDER_OPTIONS: [GameFilters['turnOrder'], string][] = [
+  ['all', 'Play and draw'],
+  ['play', 'On the play'],
+  ['draw', 'On the draw'],
+];
+
+const optionText = <Value extends string>(options: [Value, string][], value: Value) => options.find(([option]) => option === value)![1];
+
+function periodName(period: Period, sessions: GameRecord[][]): string {
+  if (period.kind === 'range') return `${period.from} to ${period.to}`;
+  if (period.kind === 'session') {
+    const session = sessions.find((games) => games[0]!.startedAt === period.startedAt);
+    if (session) return sessionSpan(session);
+  }
+  return optionText(PERIOD_OPTIONS, period.kind);
+}
+
+// The filters that leave games out, by name.
+function activeFilterNames({ period, game, turnOrder }: GameFilters, labelPicks: LabelPicks, sessions: GameRecord[][]): string[] {
+  const labelNames = (Object.keys(LABEL_FILTER_TITLES) as LabelKind[])
+    .filter((kind) => labelPicks[kind].size > 0)
+    .map((kind) => `${LABEL_FILTER_TITLES[kind]} labels: ${[...labelPicks[kind]].join(', ')}`);
+  return [
+    ...(period.kind === 'all' ? [] : [periodName(period, sessions)]),
+    ...(game === 'all' ? [] : [optionText(GAME_OPTIONS, game)]),
+    ...(turnOrder === 'all' ? [] : [optionText(TURN_ORDER_OPTIONS, turnOrder)]),
+    ...labelNames,
+  ];
+}
+
+// Such as "Vex list 1; Kennen list 3 vs Ahri".
+const selectionName = (selected: Matchup[]) =>
+  selected.map(({ row, column }) => (column ? `${row} vs ${shortName(column)}` : row)).join('; ');
+
 export function App() {
   const data = useGamesAndNotes(DEMO);
   const catalog = useCardCatalog();
@@ -102,6 +149,7 @@ export function App() {
     return rowSelections.some(({ column }) => column === null) ? [] : rowSelections.map(({ column }) => shortName(column!));
   };
   const sessions = groupSessions(shownGames).reverse();
+  const allSessions = groupSessions(data.records);
   const { byGame, unlinked } = linkNotes(data.records, data.notes);
 
   const deckKeysOf = (row: string) => [
@@ -118,9 +166,17 @@ export function App() {
       <aside className="sidebar">
         <h1>Riftbound Companion</h1>
         {DEMO && <span className="label">Demo data</span>}
+        {data.records.length > 0 && (
+          <Showing
+            recorded={data.records.length}
+            filtered={games.length}
+            filterNames={activeFilterNames(filters, labelPicks, allSessions)}
+            selection={selected.length ? { games: shownGames.length, name: selectionName(selected) } : null}
+          />
+        )}
         <Filters
           filters={filters}
-          sessions={groupSessions(data.records)}
+          sessions={allSessions}
           rowsBy={rowsBy}
           winRateBy={winRateBy}
           labelPicks={labelPicks}
@@ -154,7 +210,7 @@ export function App() {
         )}
         {selected.length > 0 && (
           <p className="selection">
-            Games of {selected.map(({ row, column }) => (column ? `${row} vs ${shortName(column)}` : row)).join('; ')}{' '}
+            Games of {selectionName(selected)}{' '}
             <button type="button" className="link" onClick={() => setSelected([])}>
               Show all games
             </button>
@@ -233,6 +289,44 @@ function Kpi({ value, label }: { value: string; label: string }) {
   );
 }
 
+interface ShowingProps {
+  recorded: number;
+  // The games the filters keep.
+  filtered: number;
+  filterNames: string[];
+  // The games selected in the matrix and what is selected, null without a selection.
+  selection: { games: number; name: string } | null;
+}
+
+// What the dashboard shows: a bar of the games kept out of every recorded one,
+// then the filters and the matrix selection that keep them.
+function Showing({ recorded, filtered, filterNames, selection }: ShowingProps) {
+  const share = (games: number) => `${(games / recorded) * 100}%`;
+  const gamesUnit = (games: number) => (games === 1 ? 'game' : 'games');
+  return (
+    <div className="showing">
+      <p className="caption">Showing</p>
+      <div className="showing-bar">
+        <span style={{ width: share(filtered) }} />
+        {selection && <span className="selected" style={{ width: share(selection.games) }} />}
+      </div>
+      <p>
+        <span className="swatch" />
+        {filtered} of {recorded} {gamesUnit(recorded)}
+      </p>
+      <ul className="showing-filters">
+        {filterNames.length ? filterNames.map((name) => <li key={name}>{name}</li>) : <li className="muted">No filters</li>}
+      </ul>
+      {selection && (
+        <p>
+          <span className="swatch selected" />
+          {selection.games} {gamesUnit(selection.games)} selected: {selection.name}
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface FiltersProps {
   filters: GameFilters;
   // Every session, oldest first.
@@ -257,24 +351,11 @@ function Filters(props: FiltersProps) {
     <div className="filters">
       <p className="caption">Filters</p>
       <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
-      <Select
-        label="Games"
-        value={filters.game}
-        options={[
-          ['all', 'All games'],
-          ['first', 'Game 1'],
-          ['post-board', 'Post-board'],
-        ]}
-        onChange={(game) => onFilters({ ...filters, game })}
-      />
+      <Select label="Games" value={filters.game} options={GAME_OPTIONS} onChange={(game) => onFilters({ ...filters, game })} />
       <Select
         label="Turn order"
         value={filters.turnOrder}
-        options={[
-          ['all', 'Play and draw'],
-          ['play', 'On the play'],
-          ['draw', 'On the draw'],
-        ]}
+        options={TURN_ORDER_OPTIONS}
         onChange={(turnOrder) => onFilters({ ...filters, turnOrder })}
       />
       <p className="caption">View</p>
@@ -333,19 +414,7 @@ function PeriodFilter({ period, sessions, onPeriod }: PeriodFilterProps) {
   };
   return (
     <>
-      <Select
-        label="Period"
-        value={period.kind}
-        options={[
-          ['all', 'All time'],
-          ['latest-session', 'Latest session'],
-          ['session', 'A session'],
-          ['week', 'Last 7 days'],
-          ['month', 'Last 30 days'],
-          ['range', 'Date range'],
-        ]}
-        onChange={(kind) => onPeriod(periodOf(kind))}
-      />
+      <Select label="Period" value={period.kind} options={PERIOD_OPTIONS} onChange={(kind) => onPeriod(periodOf(kind))} />
       {period.kind === 'session' && (
         <Select
           label="Session"
