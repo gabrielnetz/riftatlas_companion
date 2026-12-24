@@ -3,6 +3,7 @@ import type { Card } from '@/src/core/cards/catalog';
 import type { GameNote } from '@/src/core/notes/note';
 import { chanceToDraw, type DeckView } from '@/src/core/odds/own-deck';
 import { SYNC_REPLAYS, type SyncReplaysMessage } from '@/src/shell/messages';
+import { cardArtUrl } from '@/src/shell/ui/card-art';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
 import { CardStrip, sortByEnergyCost } from './card-strip';
 import { useLiveView, useReplayNotes } from './hooks';
@@ -34,7 +35,7 @@ export function App() {
   return (
     <div className="panel">
       <header className="panel-header">
-        {opponentLegend && <span className="muted">vs {opponentLegend}</span>}
+        {opponentLegend && <Opponent legend={opponentLegend} catalog={catalog} />}
         <span className="header-actions">
           <SyncButton tabId={tabId} />
           <button
@@ -91,6 +92,22 @@ export function App() {
         <p className="empty muted">{tabId === null ? 'Open a RiftAtlas tab to track your deck.' : 'Waiting for a game.'}</p>
       )}
     </div>
+  );
+}
+
+// The game names the opponent's legend, so its art is that of the first legend card with the name.
+function Opponent({ legend, catalog }: { legend: string; catalog: Map<string, Card> }) {
+  const card = [...catalog.values()].find(({ type, name }) => type === 'Legend' && name === legend);
+  const artStyle = card ? { backgroundImage: `url(${cardArtUrl(card.id)})` } : undefined;
+  return (
+    <>
+      <span className="backdrop" style={artStyle} />
+      <span className="medallion" style={artStyle} />
+      <span className="opponent">
+        <small>Opponent</small>
+        <strong title={legend}>{legend}</strong>
+      </span>
+    </>
   );
 }
 

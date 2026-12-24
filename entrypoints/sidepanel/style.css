@@ -1,17 +1,21 @@
 :root {
   color-scheme: dark;
-  font: 13px system-ui, sans-serif;
-  --background: #14161b;
-  --surface: #1d2027;
-  --border: #2a2e37;
-  --muted: #9aa0ab;
-  --selected: #e0b84c;
+  font: 13px 'Noto Sans', 'Liberation Sans', system-ui, sans-serif;
+  --background: #090d14;
+  --surface: #0f151f;
+  --raised: #151d2a;
+  --border: #253042;
+  --muted: #8d96a3;
+  --gold: #c8aa6e;
+  --gold-dim: #6f6043;
+  --display: 'C059', 'Nimbus Roman', Georgia, serif;
+  scrollbar-color: var(--border) transparent;
 }
 
 body {
   margin: 0;
   background: var(--background);
-  color: #e8e6e3;
+  color: #ece6d6;
 }
 
 button {
@@ -29,15 +33,65 @@ button {
   height: 100vh;
 }
 
+/* The opponent's legend over its art, beside the panel's actions. */
 .panel-header {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  border-bottom: 1px solid var(--gold-dim);
+  background: var(--surface);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: center 22% / 140% no-repeat;
+  opacity: 0.45;
+  mask-image: linear-gradient(to right, transparent 20%, #000);
+}
+
+.medallion {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--border) center 28% / 180% no-repeat;
+  box-shadow:
+    0 0 0 1.5px var(--gold-dim),
+    0 0 0 2.5px #000;
+}
+
+.opponent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.opponent small {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.opponent strong {
+  overflow: hidden;
+  color: var(--gold);
+  font: 600 16px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .header-actions {
+  position: relative;
   display: flex;
   gap: 6px;
   margin-left: auto;
@@ -45,30 +99,57 @@ button {
 
 .header-button {
   padding: 3px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--gold-dim);
   border-radius: 4px;
-  background: var(--surface);
+  background: rgb(0 0 0 / 0.6);
+  color: var(--gold);
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.header-button:hover:enabled {
+  border-color: var(--gold);
+}
+
 .header-button:disabled {
+  border-color: var(--border);
+  color: var(--muted);
   cursor: default;
-  opacity: 0.6;
 }
 
 .empty,
 .bottom-cards {
   margin: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
 }
 
 .replay-notes {
-  padding: 8px 12px;
+  padding: 12px;
+}
+
+/* Section titles, with a gold rule running to the panel's edge. */
+.replay-notes h2,
+.keyword-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 12px 4px;
+  color: var(--gold);
+  font: 600 16px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+
+.replay-notes h2::after,
+.keyword-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
 }
 
 .replay-notes h2 {
-  margin: 0 0 6px;
-  font-size: 13px;
+  margin: 0 0 8px;
 }
 
 .replay-notes ul {
@@ -81,22 +162,24 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  padding: 4px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .note-label {
   padding: 0 6px;
+  border: 1px solid var(--gold-dim);
   border-radius: 3px;
-  background: var(--surface);
-  color: var(--selected);
+  background: rgb(200 170 110 / 0.06);
+  color: var(--gold);
+  font-size: 12px;
 }
 
 .deck-list {
   flex: 1;
   overflow-y: auto;
   margin: 0;
-  padding: 6px;
+  padding: 6px 8px;
   list-style: none;
 }
 
@@ -105,15 +188,19 @@ button {
   display: flex;
   align-items: stretch;
   width: 100%;
-  height: 30px;
-  margin-bottom: 2px;
+  height: 32px;
+  margin-bottom: 3px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  border: 1px solid rgb(255 255 255 / 0.04);
+  border-radius: 5px;
   background: var(--surface);
   text-align: left;
   cursor: pointer;
+}
+
+button.card-row:hover {
+  border-color: var(--gold-dim);
 }
 
 .card-row.out {
@@ -121,8 +208,10 @@ button {
 }
 
 .card-row[aria-pressed='true'] {
-  border-color: var(--selected);
-  box-shadow: inset 0 0 0 1px var(--selected);
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1px var(--gold-dim),
+    0 0 14px rgb(200 170 110 / 0.2);
 }
 
 /* The art strip fills the right of the row and fades into it under the name. */
@@ -130,6 +219,7 @@ button {
   position: absolute;
   inset: 0 0 0 35%;
   background: center 25% / cover no-repeat;
+  opacity: 0.9;
   mask-image: linear-gradient(to right, transparent, #000 60%);
 }
 
@@ -141,12 +231,33 @@ button {
   align-items: center;
 }
 
+/* The energy cost on a diamond in the card's domain color. */
 .cost {
+  isolation: isolate;
   justify-content: center;
   flex: none;
-  width: 28px;
+  width: 30px;
+  color: #fff;
+  font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px #000;
+}
+
+.cost::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -9px 0 0 -9px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 3px;
+  background: var(--gem);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: rotate(45deg);
 }
 
 .name {
@@ -154,23 +265,25 @@ button {
   min-width: 0;
   padding: 0 8px;
   overflow: hidden;
+  font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px #000;
+  text-shadow: 0 1px 3px #000;
 }
 
 .count {
   justify-content: center;
   flex: none;
-  width: 26px;
-  background: rgb(0 0 0 / 0.65);
-  color: var(--selected);
+  width: 28px;
+  background: rgb(0 0 0 / 0.7);
+  color: var(--gold);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .odds {
   padding: 10px 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--gold-dim);
   background: var(--surface);
 }
 
@@ -184,7 +297,7 @@ button {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--selected);
+  color: var(--gold);
   cursor: pointer;
 }
 
@@ -196,8 +309,9 @@ button {
 
 .chance-value {
   min-width: 64px;
-  font-size: 20px;
-  font-weight: 700;
+  color: var(--gold);
+  font: 600 22px var(--display);
+  font-variant-numeric: tabular-nums;
 }
 
 .stepper {
@@ -214,7 +328,12 @@ button {
   padding: 0;
   border: 0;
   background: var(--background);
+  color: var(--gold);
   cursor: pointer;
+}
+
+.stepper button:hover:enabled {
+  background: var(--raised);
 }
 
 .stepper button:disabled {
@@ -234,17 +353,34 @@ button {
 }
 
 .tabs button {
+  position: relative;
   flex: 1;
-  padding: 7px 0;
+  padding: 9px 0 8px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
+  color: var(--muted);
+  font: 15px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
   cursor: pointer;
 }
 
+.tabs button:hover:enabled {
+  color: #ece6d6;
+}
+
 .tabs button[aria-selected='true'] {
-  border-bottom-color: var(--selected);
-  color: var(--selected);
+  color: var(--gold);
+}
+
+.tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 20%;
+  bottom: -1px;
+  left: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 
 .tabs button:disabled {
@@ -280,13 +416,15 @@ button {
   flex: none;
   width: 40px;
   padding-right: 6px;
-  background: rgb(0 0 0 / 0.65);
+  background: rgb(0 0 0 / 0.7);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .opponent-status {
   margin: 0;
   padding: 4px 12px 0;
+  font-size: 12px;
 }
 
 .remove-card {
@@ -295,14 +433,14 @@ button {
   width: 22px;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--border);
-  background: rgb(0 0 0 / 0.65);
+  border-left: 1px solid rgb(255 255 255 / 0.06);
+  background: rgb(0 0 0 / 0.7);
   color: var(--muted);
   cursor: pointer;
 }
 
 .remove-card:hover {
-  color: #e8e6e3;
+  color: var(--gold);
 }
 
 .removed-cards {
@@ -315,13 +453,18 @@ div.card-row {
 }
 
 .list-picker {
-  padding: 6px 6px 0;
+  padding: 8px 8px 0;
 }
 
 .list-picker summary {
-  padding: 0 6px;
+  padding: 0 4px;
   color: var(--muted);
+  font-size: 12px;
   cursor: pointer;
+}
+
+.list-picker summary:hover {
+  color: var(--gold);
 }
 
 .list-picker ul {
@@ -349,14 +492,23 @@ div.card-row {
   cursor: pointer;
 }
 
+.list-row:hover {
+  background: var(--raised);
+}
+
 .list-row[aria-pressed='true'] {
-  border-color: var(--selected);
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .list-picker a {
   padding: 0 6px;
   color: var(--muted);
   text-decoration: none;
+}
+
+.list-picker a:hover {
+  color: var(--gold);
 }
 
 .event-name {
@@ -367,26 +519,26 @@ div.card-row {
 
 .shown-deck {
   margin: 0;
-  padding: 6px 12px 0;
-}
-
-.sideboard-heading {
-  margin: 8px 12px 0;
-  color: var(--muted);
+  padding: 8px 12px 0;
   font-size: 12px;
 }
 
-.keyword-heading {
-  margin: 10px 12px 0;
-  font-size: 13px;
+.sideboard-heading {
+  margin: 10px 12px 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .list-source {
   padding: 8px 12px;
   border-top: 1px solid var(--border);
   background: var(--surface);
+  font-size: 12px;
 }
 
 .list-source a {
-  color: var(--selected);
+  color: var(--gold);
 }

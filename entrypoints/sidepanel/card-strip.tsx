@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Card } from '@/src/core/cards/catalog';
 import { cardArtUrl } from '@/src/shell/ui/card-art';
 import { domainBackground } from '@/src/shell/ui/domain-colors';
@@ -20,7 +21,7 @@ export function CardStrip({ cardCode, name, count, catalog }: CardStripProps) {
   return (
     <>
       <span className="art" style={{ backgroundImage: `url(${cardArtUrl(cardCode)})` }} />
-      <span className="cost" style={{ background: domainBackground(card?.domains) }}>
+      <span className="cost" style={{ '--gem': domainBackground(card?.domains) } as CSSProperties}>
         {card?.energyCost}
       </span>
       <span className="name">{name}</span>
