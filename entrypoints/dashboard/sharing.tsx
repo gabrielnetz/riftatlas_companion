@@ -1,8 +1,11 @@
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { useEffect, useState, type FormEvent } from 'react';
 import { UPLOAD_CHANGES, type UploadChangesMessage } from '@/src/shell/messages';
 import { createGroup, displayNames, joinGroup, myGroups, saveDisplayName, type GroupWithInvite } from '@/src/shell/sharing/groups';
 import { signInWithDiscord, supabase } from '@/src/shell/sharing/supabase';
+
+// Supabase keeps the Discord username of a Discord sign-in as full_name.
+const discordUsername = (user: User): string | undefined => user.user_metadata.full_name;
 
 // Undefined until the stored session is read.
 function useSession(): Session | null | undefined {
@@ -35,12 +38,12 @@ export function FriendsDrawer({ onChange }: { onChange: () => void }) {
         <aside className="friends-drawer">
           <header>
             <h2>Friends</h2>
-            <span className="muted">{session ? `Signed in as ${session.user.email}` : 'Signed out'}</span>
+            <span className="muted">{session ? `Signed in as ${discordUsername(session.user) ?? session.user.email}` : 'Signed out'}</span>
             <button type="button" className="icon-button" aria-label="Close" onClick={() => setOpen(false)}>
               ×
             </button>
           </header>
-          {session ? <Account userId={session.user.id} onChange={onChange} /> : <SignIn onSignIn={onChange} />}
+          {session ? <Account user={session.user} onChange={onChange} /> : <SignIn onSignIn={onChange} />}
         </aside>
       )}
     </>
@@ -49,46 +52,16 @@ export function FriendsDrawer({ onChange }: { onChange: () => void }) {
 
 function SignIn({ onSignIn }: { onSignIn: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
-  const submitDiscord = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage(null);
     signInWithDiscord().then(onSignIn, (error: Error) => setMessage(error.message));
   };
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const credentials = { email: String(form.get('email')), password: String(form.get('password')) };
-    const creatingAccount = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'create';
-    const { data, error } = creatingAccount
-      ? await supabase.auth.signUp(credentials)
-      : await supabase.auth.signInWithPassword(credentials);
-    if (error) setMessage(error.message);
-    else if (data.session) onSignIn();
-    else setMessage('Confirm the address from the email Supabase sent, then sign in.');
-  };
   return (
-    <>
-      <form className="friends-form" onSubmit={submitDiscord}>
-        <button type="submit">Sign in with Discord</button>
-      </form>
-      <form className="friends-form" onSubmit={submit}>
-        <label className="filter">
-          <span className="muted">Email</span>
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label className="filter">
-          <span className="muted">Password</span>
-          <input name="password" type="password" autoComplete="current-password" minLength={6} required />
-        </label>
-        <button type="submit" name="sign-in">
-          Sign in
-        </button>
-        <button type="submit" name="create">
-          Create account
-        </button>
-        {message && <span className="muted">{message}</span>}
-      </form>
-    </>
+    <form className="friends-form" onSubmit={submit}>
+      <button type="submit">Sign in with Discord</button>
+      {message && <span className="muted">{message}</span>}
+    </form>
   );
 }
 
@@ -97,7 +70,7 @@ interface Sharing {
   names: Map<string, string>;
 }
 
-function Account({ userId, onChange }: { userId: string; onChange: () => void }) {
+function Account({ user, onChange }: { user: User; onChange: () => void }) {
   const [sharing, setSharing] = useState<Sharing | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const reload = () =>
@@ -105,8 +78,11 @@ function Account({ userId, onChange }: { userId: string; onChange: () => void })
       ([groups, names]) => setSharing({ groups, names }),
       (error: Error) => setMessage(error.message),
     );
+  // Groups show each member by Discord username. Accounts made by email, before
+  // sign-in moved to Discord, keep the name they set.
   useEffect(() => {
-    reload();
+    const username = discordUsername(user);
+    (username ? saveDisplayName(user.id, username) : Promise.resolve()).then(reload, (error: Error) => setMessage(error.message));
   }, []);
 
   const run = (action: Promise<void>) => {
@@ -124,13 +100,6 @@ function Account({ userId, onChange }: { userId: string; onChange: () => void })
 
   return (
     <>
-      {sharing.names.has(userId) ? (
-        <p>
-          <span className="muted">Your name in groups:</span> {nameOf(userId)}
-        </p>
-      ) : (
-        <TextForm label="Your name in groups" action="Save" onSubmit={(name) => run(saveDisplayName(userId, name))} />
-      )}
       {sharing.groups.length > 0 && (
         <ul className="groups">
           {sharing.groups.map((group) => (
