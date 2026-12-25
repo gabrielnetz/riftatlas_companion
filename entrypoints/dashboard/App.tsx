@@ -55,6 +55,11 @@ const PERIOD_OPTIONS: [Period['kind'], string][] = [
   ['month', 'Last 30 days'],
   ['range', 'Date range'],
 ];
+const FORMAT_OPTIONS: [GameFilters['format'], string][] = [
+  ['all', 'Bo1 and Bo3'],
+  ['bo1', 'Bo1'],
+  ['bo3', 'Bo3'],
+];
 const GAME_OPTIONS: [GameFilters['game'], string][] = [
   ['all', 'All games'],
   ['first', 'Game 1'],
@@ -78,12 +83,13 @@ function periodName(period: Period, sessions: GameRecord[][]): string {
 }
 
 // The filters that leave games out, by name.
-function activeFilterNames({ period, game, turnOrder }: GameFilters, labelPicks: LabelPicks, sessions: GameRecord[][]): string[] {
+function activeFilterNames({ period, format, game, turnOrder }: GameFilters, labelPicks: LabelPicks, sessions: GameRecord[][]): string[] {
   const labelNames = (Object.keys(LABEL_FILTER_TITLES) as LabelKind[])
     .filter((kind) => labelPicks[kind].size > 0)
     .map((kind) => `${LABEL_FILTER_TITLES[kind]} labels: ${[...labelPicks[kind]].join(', ')}`);
   return [
     ...(period.kind === 'all' ? [] : [periodName(period, sessions)]),
+    ...(format === 'all' ? [] : [optionText(FORMAT_OPTIONS, format)]),
     ...(game === 'all' ? [] : [optionText(GAME_OPTIONS, game)]),
     ...(turnOrder === 'all' ? [] : [optionText(TURN_ORDER_OPTIONS, turnOrder)]),
     ...labelNames,
@@ -396,6 +402,7 @@ function Filters(props: FiltersProps) {
         </div>
       )}
       <PeriodFilter period={filters.period} sessions={sessions} onPeriod={(period) => onFilters({ ...filters, period })} />
+      <Select label="Format" value={filters.format} options={FORMAT_OPTIONS} onChange={(format) => onFilters({ ...filters, format })} />
       <Select label="Games" value={filters.game} options={GAME_OPTIONS} onChange={(game) => onFilters({ ...filters, game })} />
       <Select
         label="Turn order"

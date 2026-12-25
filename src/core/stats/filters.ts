@@ -12,12 +12,13 @@ export type Period =
 
 export interface GameFilters {
   period: Period;
+  format: 'all' | 'bo1' | 'bo3';
   // Post-board games are game 2 or later of a match.
   game: 'all' | 'first' | 'post-board';
   turnOrder: 'all' | 'play' | 'draw';
 }
 
-export const ALL_GAMES: GameFilters = { period: { kind: 'all' }, game: 'all', turnOrder: 'all' };
+export const ALL_GAMES: GameFilters = { period: { kind: 'all' }, format: 'all', game: 'all', turnOrder: 'all' };
 
 function dayStart(day: string, daysLater = 0): number {
   const date = new Date(`${day}T00:00`);
@@ -56,6 +57,7 @@ export function filterGames(records: GameRecord[], filters: GameFilters, now: nu
   return records.filter(
     (record) =>
       isInPeriod(record) &&
+      (filters.format === 'all' || record.matchFormat === filters.format) &&
       (filters.game === 'all' || (record.gameNumber === 1) === (filters.game === 'first')) &&
       (filters.turnOrder === 'all' || record.wentFirst === (filters.turnOrder === 'play')),
   );

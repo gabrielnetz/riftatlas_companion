@@ -39,7 +39,7 @@ describe('filterGames', () => {
   const now = 40 * DAY;
   const old = game('old', { startedAt: 0 });
   const lastWeek = game('last-week', { startedAt: now - 3 * DAY, wentFirst: false });
-  const today = game('today', { startedAt: now - HOUR, gameNumber: 2 });
+  const today = game('today', { startedAt: now - HOUR, gameNumber: 2, matchFormat: 'bo3' });
   const games = [old, lastWeek, today];
 
   it('keeps games from the period', () => {
@@ -58,6 +58,11 @@ describe('filterGames', () => {
     const days = [at('2026-11-30T23:59'), at('2026-12-01T00:00'), at('2026-12-02T23:59'), at('2026-12-03T00:00')];
     const period = { kind: 'range', from: '2026-12-01', to: '2026-12-02' } as const;
     expect(filterGames(days, { ...ALL_GAMES, period }, now)).toEqual([days[1], days[2]]);
+  });
+
+  it('keeps Bo1 or Bo3 games', () => {
+    expect(filterGames(games, { ...ALL_GAMES, format: 'bo3' }, now)).toEqual([today]);
+    expect(filterGames(games, { ...ALL_GAMES, format: 'bo1' }, now)).toEqual([old, lastWeek]);
   });
 
   it('keeps first or post-board games, on the play or on the draw', () => {
