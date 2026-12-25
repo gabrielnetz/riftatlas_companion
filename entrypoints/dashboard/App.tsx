@@ -191,7 +191,7 @@ export function App() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <h1>Riftbound Companion</h1>
+        <h1>RiftAtlas Companion</h1>
         {DEMO && <span className="label">Demo data</span>}
         {data.records.length > 0 && (
           <Showing
@@ -216,6 +216,7 @@ export function App() {
           onWinRateBy={setWinRateBy}
           onLabelPicks={(next) => changeView(() => setLabelPicks(next))}
         />
+        <p className="muted">Not affiliated with Riot Games.</p>
       </aside>
       <main className="page">
         {games.length > 0 && <Totals games={games} winRateBy={winRateBy} cardName={cardName} />}
