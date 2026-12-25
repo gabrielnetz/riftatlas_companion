@@ -18,6 +18,8 @@ export interface CardStats {
   drawn: Tally;
   // In hand at any point: opening hand or drawn.
   inHand: Tally;
+  // A copy was played.
+  played: Tally;
   // Neither dealt nor ever in hand.
   notSeen: Tally;
   // Dealt, and the games it was then mulliganed.
@@ -55,6 +57,7 @@ function statsOf(cardCode: string, games: GameRecord[]): CardStats {
     openingHand: gamesWhere((copies) => copies.some((copy) => copy.inHandFrom === 0)),
     drawn: gamesWhere((copies) => copies.some((copy) => (copy.inHandFrom ?? 0) > 0)),
     inHand: gamesWhere((copies) => copies.some(isHeld)),
+    played: gamesWhere((copies) => copies.some((copy) => copy.playedOn !== null)),
     notSeen: gamesWhere((copies) => !copies.some((copy) => copy.dealt || isHeld(copy))),
     dealt: gamesWhere((copies) => copies.some((copy) => copy.dealt)).games,
     mulliganed: gamesWhere((copies) => copies.some((copy) => copy.mulliganed)),
