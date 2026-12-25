@@ -10,11 +10,6 @@ const winRate = ({ wins, games }: Tally) => (games ? wins / games : null);
 const oneDecimal = (value: number | null) => (value === null ? '' : value.toFixed(1));
 const mulliganRate = ({ dealt, mulliganed }: CardStats) => (dealt ? mulliganed.games / dealt : null);
 
-// In-hand win rate minus not-seen win rate.
-function improvement(stats: CardStats): number | null {
-  const [inHand, notSeen] = [winRate(stats.inHand), winRate(stats.notSeen)];
-  return inHand === null || notSeen === null ? null : inHand - notSeen;
-}
 const turnLabel = (bucket: number) => (bucket + 1 === TURN_BUCKETS ? `T${TURN_BUCKETS}+` : `T${bucket + 1}`);
 
 // Win rate, then the games and the 95% interval.
@@ -29,14 +24,6 @@ function WinRateCell({ tally }: { tally: Tally }) {
       </span>
     </td>
   );
-}
-
-// In points.
-function ImprovementCell({ stats }: { stats: CardStats }) {
-  const value = improvement(stats);
-  if (value === null) return <td />;
-  const points = Math.round(value * 100);
-  return <td className="number-cell">{points > 0 ? `+${points}` : points}</td>;
 }
 
 function TurnPlayedBars({ byTurnPlayed }: { byTurnPlayed: Tally[] }) {
@@ -116,8 +103,8 @@ function columns(cardName: CardName, catalog: Map<string, Card>): Column[] {
     },
     numberColumn('Games', 'Games whose list had the card', (stats) => stats.games, String),
     winRateColumn('In hand', 'In hand at any point: opening hand or drawn', (stats) => stats.inHand),
+    winRateColumn('Played', 'A copy was played', (stats) => stats.played),
     winRateColumn('Not seen', 'Never dealt or drawn', (stats) => stats.notSeen),
-    { title: 'IIH', hint: 'In-hand win rate minus not-seen win rate, in points', sortValue: improvement, cell: (stats) => <ImprovementCell stats={stats} /> },
     winRateColumn('Opening hand', 'In the kept opening hand', (stats) => stats.openingHand),
     winRateColumn('Drawn', 'Drawn after the mulligan', (stats) => stats.drawn),
     {
