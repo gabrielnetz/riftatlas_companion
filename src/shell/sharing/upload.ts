@@ -5,7 +5,8 @@ import { dataOf, REPLAYS_PER_REQUEST, supabase, uploadedRows, type Row } from '.
 
 const ROWS_PER_REQUEST = 500;
 
-// For rows that never change once taken: sends those the server lacks, a batch a request.
+// For rows that never change once taken: sends those the server lacks, a batch a
+// request, and deletes those of games the user deleted.
 async function uploadMissing<Key extends string | number>(
   table: string,
   keyColumn: string,
@@ -13,8 +14,13 @@ async function uploadMissing<Key extends string | number>(
   localKeys: Key[],
   rowsOf: (keys: Key[]) => Promise<Row[]>,
   batchSize: number,
+  deletedKeys: string[] = [],
 ): Promise<void> {
   const uploaded = new Set((await uploadedRows(table, [keyColumn], [userId], [keyColumn])).map((row) => String(row[keyColumn])));
+  const uploadedButDeleted = deletedKeys.filter((key) => uploaded.has(key));
+  if (uploadedButDeleted.length) {
+    dataOf(await supabase.from(table).delete().eq('uploader', userId).in(keyColumn, uploadedButDeleted));
+  }
   const missing = localKeys.filter((key) => !uploaded.has(String(key)));
   for (let start = 0; start < missing.length; start += batchSize) {
     dataOf(await supabase.from(table).insert(await rowsOf(missing.slice(start, start + batchSize))));
@@ -46,6 +52,7 @@ async function uploadReplays(userId: string): Promise<void> {
       })),
     ),
     REPLAYS_PER_REQUEST,
+    await db.deletedReplays.toCollection().primaryKeys(),
   );
 }
 
@@ -54,6 +61,7 @@ async function uploadOpponentDecks(userId: string): Promise<void> {
   await uploadMissing('opponent_decks', 'game_key', userId, [...decks.keys()], async (keys) =>
     keys.map((gameKey) => ({ game_key: gameKey, decklist: decks.get(gameKey) })),
     ROWS_PER_REQUEST,
+    await db.deletedReplays.toCollection().primaryKeys(),
   );
 }
 
