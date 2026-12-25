@@ -39,6 +39,10 @@ Opponent lists come from RiftTools (riftools.app).
 RiftAtlas Companion was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. RiftAtlas Companion is not affiliated with Riot Games.
 ```
 
+**Homepage URL:** https://github.com/gabrielnetz/card-photos
+
+**Support URL:** https://github.com/gabrielnetz/card-photos
+
 ## Privacy
 
 **Single purpose:**
@@ -69,7 +73,7 @@ Helps Riftbound players test decks on RiftAtlas: draw odds and likely opponent l
 | Personally identifiable information | The email address and Discord username Discord shares at sign-in. Only when the user signs in to share. |
 | Website content | RiftAtlas replays (with both players' display names), opponent decklists and notes, uploaded when signed in and shown to the user's groups. |
 
-**Privacy policy URL:** host `store/privacy-policy.md` at a public address and give that address.
+**Privacy policy URL:** https://gist.github.com/gabrielnetz/2bc432a3aaa083c51d0755b0de7ea774
 
 ## Distribution
 
