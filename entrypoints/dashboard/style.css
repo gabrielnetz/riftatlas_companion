@@ -786,6 +786,21 @@ button.list-tag {
   cursor: not-allowed;
 }
 
+.delete-button {
+  margin-left: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  border-color: var(--loss-fill);
+  color: var(--loss);
+}
+
 .swap-tables {
   display: grid;
   grid-template-columns: 1fr 1fr;

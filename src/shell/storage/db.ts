@@ -83,6 +83,9 @@ export const db = new Dexie('riftbound-companion') as Dexie & {
   // Replaced on each download from the user's groups.
   groupMates: EntityTable<GroupMate, 'userId'>;
   groups: EntityTable<Group, 'id'>;
+  // Games the user deleted, so their replays are not captured again and are
+  // deleted from the server.
+  deletedReplays: EntityTable<{ gameKey: string }, 'gameKey'>;
 };
 
 db.version(6).stores({
@@ -112,3 +115,5 @@ db.version(10).stores({
   groupMates: 'userId',
   groups: 'id',
 });
+
+db.version(11).stores({ deletedReplays: 'gameKey' });

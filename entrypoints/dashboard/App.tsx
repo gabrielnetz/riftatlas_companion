@@ -15,8 +15,10 @@ import { defaultListNames } from '@/src/core/stats/lists';
 import { matchupMatrix, tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
 import { groupSessions } from '@/src/core/stats/sessions';
 import { shownPlayerNames, type ShownPlayers } from '@/src/core/sharing/players';
+import { UPLOAD_CHANGES, type UploadChangesMessage } from '@/src/shell/messages';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
+import { deleteReplays } from '@/src/shell/storage/replays';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
 import { BattlefieldTable } from './battlefields';
 import { CardPerformance } from './card-table';
@@ -27,7 +29,7 @@ import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matc
 import { NotesPanel } from './notes';
 import { PlayerChecklist } from './players';
 import { Sideboarding } from './sideboarding';
-import { NoteList, RESULT_UNITS, Session, sessionSpan } from './sessions';
+import { NoteList, RESULT_UNITS, Session, sessionSpan, type OnDelete } from './sessions';
 import { FriendsDrawer } from './sharing';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -190,6 +192,17 @@ export function App() {
     match: { ...labelStores.match, labels: new Map([...labelStores.match.labels, ...data.mates.labels.match]) },
   };
   const openReplay = DEMO ? undefined : (gameKey: string) => browser.tabs.create({ url: replayViewerUrl(gameKey) });
+  const deleteGames: OnDelete = DEMO
+    ? undefined
+    : (gameKeys) =>
+        deleteReplays(gameKeys).then(
+          () => {
+            const message: UploadChangesMessage = { type: UPLOAD_CHANGES };
+            browser.runtime.sendMessage(message);
+            reload();
+          },
+          (error) => console.error('[rb-companion] deleting replays failed', error),
+        );
   const changeView = (change: () => void) => {
     change();
     setSelected([]);
@@ -282,6 +295,7 @@ export function App() {
             opponentLabels={sessionLabels.opponent}
             matchLabels={sessionLabels.match}
             onReplay={openReplay}
+            onDelete={deleteGames}
           />
         ))}
         {unlinked.length > 0 && (

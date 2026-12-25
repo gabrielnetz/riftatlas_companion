@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Card } from '@/src/core/cards/catalog';
 import type { GameNote } from '@/src/core/notes/note';
 import type { GameRecord } from '@/src/core/replay/game-record';
@@ -64,6 +65,24 @@ export function ReplayButton({ game, onReplay, cardName, catalog }: ReplayButton
   );
 }
 
+// Deletes the user's games by game key, after asking; absent for demo games.
+export type OnDelete = ((gameKeys: string[]) => void) | undefined;
+
+// Deletes every game of a match: a Bo3's results are read across its games.
+function DeleteButton({ games, onDelete }: { games: GameRecord[]; onDelete: (gameKeys: string[]) => void }) {
+  const question = games.length > 1 ? `Delete this match's ${games.length} games?` : 'Delete this game?';
+  const deleteGames = () => {
+    if (confirm(`${question} Replays are removed from the companion and your groups; notes stay.`)) {
+      onDelete(games.map((game) => game.gameKey));
+    }
+  };
+  return (
+    <button type="button" className="delete-button" onClick={deleteGames}>
+      Delete
+    </button>
+  );
+}
+
 interface SessionProps extends MatchLabelStores {
   games: GameRecord[];
   winRateBy: WinRateBy;
@@ -71,11 +90,22 @@ interface SessionProps extends MatchLabelStores {
   cardName: CardName;
   catalog: Map<string, Card>;
   onReplay: OnReplay;
+  onDelete: OnDelete;
   // A group-mate's name for their games; null for the user's.
   playerName: (game: GameRecord) => string | null;
 }
 
-export function Session({ games, winRateBy, notesByGame, cardName, catalog, onReplay, playerName, ...labelStores }: SessionProps) {
+export function Session({
+  games,
+  winRateBy,
+  notesByGame,
+  cardName,
+  catalog,
+  onReplay,
+  onDelete,
+  playerName,
+  ...labelStores
+}: SessionProps) {
   // By name: a legend can have several printings, with different card codes.
   const gamesByOpponent = new Map<string, GameRecord[]>();
   for (const game of games) {
@@ -118,38 +148,44 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
             <th>Match</th>
           </tr>
         </thead>
-        {[...Map.groupBy(games, matchOf).values()].reverse().map((matchGames) => (
-          <tbody key={matchGames[0]!.gameKey} className={matchGames.length > 1 ? 'match' : undefined}>
-            {matchGames.length > 1 && <MatchRow games={matchGames} />}
-            {matchGames.map((game) => (
-              <GameRows
-                key={game.gameKey}
-                game={game}
-                notes={notesByGame.get(game.gameKey) ?? []}
-                playerName={playerName(game)}
-                cardName={cardName}
-                catalog={catalog}
-                onReplay={onReplay}
-                {...labelStores}
-              />
-            ))}
-          </tbody>
-        ))}
+        {[...Map.groupBy(games, matchOf).values()].reverse().map((matchGames) => {
+          const isSeries = matchGames.length > 1;
+          const deleteButton = onDelete && !matchGames[0]!.player && <DeleteButton games={matchGames} onDelete={onDelete} />;
+          return (
+            <tbody key={matchGames[0]!.gameKey} className={isSeries ? 'match' : undefined}>
+              {isSeries && <MatchRow games={matchGames} deleteButton={deleteButton} />}
+              {matchGames.map((game) => (
+                <GameRows
+                  key={game.gameKey}
+                  game={game}
+                  notes={notesByGame.get(game.gameKey) ?? []}
+                  playerName={playerName(game)}
+                  cardName={cardName}
+                  catalog={catalog}
+                  onReplay={onReplay}
+                  deleteButton={isSeries ? undefined : deleteButton}
+                  {...labelStores}
+                />
+              ))}
+            </tbody>
+          );
+        })}
       </table>
     </section>
   );
 }
 
 // Heads the games of a Bo3 with the match's result.
-function MatchRow({ games }: { games: GameRecord[] }) {
+function MatchRow({ games, deleteButton }: { games: GameRecord[]; deleteButton: ReactNode }) {
   const wins = games.filter((game) => game.won).length;
   const losses = games.length - wins;
   const [result, resultClass] = wins === losses ? ['Unfinished', 'muted'] : wins > losses ? ['Won', 'win'] : ['Lost', 'loss'];
   return (
     <tr className="match-row">
-      <td colSpan={10}>
+      <td colSpan={9}>
         Match <span className={resultClass}>{result}</span> {wins}-{losses}
       </td>
+      <td>{deleteButton}</td>
     </tr>
   );
 }
@@ -161,9 +197,10 @@ interface GameRowsProps extends MatchLabelStores {
   cardName: CardName;
   catalog: Map<string, Card>;
   onReplay: OnReplay;
+  deleteButton: ReactNode;
 }
 
-function GameRows({ game, playerName, notes, cardName, catalog, onReplay, opponentLabels, matchLabels }: GameRowsProps) {
+function GameRows({ game, playerName, notes, cardName, catalog, onReplay, deleteButton, opponentLabels, matchLabels }: GameRowsProps) {
   const labelCell = ({ labels, inUse, save }: LabelStore) => (
     <td>
       <LabelChips
@@ -210,6 +247,7 @@ function GameRows({ game, playerName, notes, cardName, catalog, onReplay, oppone
         {labelCell(matchLabels)}
         <td>
           <ReplayButton game={game} onReplay={onReplay} cardName={cardName} catalog={catalog} />
+          {deleteButton}
         </td>
       </tr>
       {notes.length > 0 && (
