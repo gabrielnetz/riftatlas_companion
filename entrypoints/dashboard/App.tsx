@@ -157,6 +157,8 @@ export function App() {
       : (record: GameRecord) => [legendName(record)];
 
   const games = filterByLabels(filterGames(playerGames, filters, Date.now()), labelPicks, labelsOf);
+  // Post-board games are a match's later games only, so they count one by one.
+  const countBy: WinRateBy = filters.game === 'post-board' ? 'game' : winRateBy;
   const matrix = matchupMatrix(games, rowsOf, columnOf);
   // A selected row has no column: it is against every opponent.
   const inSelection = (record: GameRecord, { row, column }: Matchup) =>
@@ -216,7 +218,7 @@ export function App() {
           filters={filters}
           sessions={playerSessions}
           rowsBy={rowsBy}
-          winRateBy={winRateBy}
+          winRateBy={countBy}
           labelPicks={labelPicks}
           labelOptions={{ list: labelStores.list.inUse, opponent: labelStores.opponent.inUse, match: labelStores.match.inUse }}
           onFilters={(next) => changeView(() => setFilters(next))}
@@ -227,14 +229,14 @@ export function App() {
         <p className="muted">Not affiliated with Riot Games.</p>
       </aside>
       <main className="page">
-        {games.length > 0 && <Totals games={games} winRateBy={winRateBy} cardName={cardName} />}
+        {games.length > 0 && <Totals games={games} winRateBy={countBy} cardName={cardName} />}
         {data.records.length === 0 && <p className="muted">No games yet. Replays sync while a RiftAtlas tab is open.</p>}
         {data.records.length > 0 && games.length === 0 && <p className="muted">No games match these filters.</p>}
         {games.length > 0 && (
           <MatchupTable
             matrix={matrix}
             rowsBy={rowsBy}
-            winRateBy={winRateBy}
+            winRateBy={countBy}
             rowLegend={new Map(games.flatMap((record) => rowsOf(record).map((row) => [row, record.me.legend])))}
             columnLegend={new Map(games.map((record) => [columnOf(record), record.opponent.legend]))}
             rowLabels={new Map(games.map((record) => [listName(record), labelsOf(record, 'list')]))}
@@ -272,7 +274,7 @@ export function App() {
           <Session
             key={sessionGames[0]!.gameKey}
             games={sessionGames}
-            winRateBy={winRateBy}
+            winRateBy={countBy}
             notesByGame={byGame}
             cardName={cardName}
             catalog={catalog}
@@ -434,6 +436,7 @@ function Filters(props: FiltersProps) {
           ['match', 'By match'],
           ['game', 'By game'],
         ]}
+        disabled={filters.game === 'post-board'}
         onChange={onWinRateBy}
       />
     </div>
@@ -499,14 +502,15 @@ interface SelectProps<Value extends string> {
   label: string;
   value: Value;
   options: [Value, string][];
+  disabled?: boolean;
   onChange: (value: Value) => void;
 }
 
-function Select<Value extends string>({ label, value, options, onChange }: SelectProps<Value>) {
+function Select<Value extends string>({ label, value, options, disabled = false, onChange }: SelectProps<Value>) {
   return (
     <label className="filter">
       <span className="muted">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value as Value)}>
+      <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value as Value)}>
         {options.map(([option, text]) => (
           <option key={option} value={option}>
             {text}
