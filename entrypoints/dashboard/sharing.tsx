@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState, type FormEvent } from 'react';
 import { UPLOAD_CHANGES, type UploadChangesMessage } from '@/src/shell/messages';
 import { createGroup, displayNames, joinGroup, myGroups, saveDisplayName, type GroupWithInvite } from '@/src/shell/sharing/groups';
-import { supabase } from '@/src/shell/sharing/supabase';
+import { signInWithDiscord, supabase } from '@/src/shell/sharing/supabase';
 
 // Undefined until the stored session is read.
 function useSession(): Session | null | undefined {
@@ -49,6 +49,11 @@ export function FriendsDrawer({ onChange }: { onChange: () => void }) {
 
 function SignIn({ onSignIn }: { onSignIn: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
+  const submitDiscord = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage(null);
+    signInWithDiscord().then(onSignIn, (error: Error) => setMessage(error.message));
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -62,23 +67,28 @@ function SignIn({ onSignIn }: { onSignIn: () => void }) {
     else setMessage('Confirm the address from the email Supabase sent, then sign in.');
   };
   return (
-    <form className="friends-form" onSubmit={submit}>
-      <label className="filter">
-        <span className="muted">Email</span>
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
-      <label className="filter">
-        <span className="muted">Password</span>
-        <input name="password" type="password" autoComplete="current-password" minLength={6} required />
-      </label>
-      <button type="submit" name="sign-in">
-        Sign in
-      </button>
-      <button type="submit" name="create">
-        Create account
-      </button>
-      {message && <span className="muted">{message}</span>}
-    </form>
+    <>
+      <form className="friends-form" onSubmit={submitDiscord}>
+        <button type="submit">Sign in with Discord</button>
+      </form>
+      <form className="friends-form" onSubmit={submit}>
+        <label className="filter">
+          <span className="muted">Email</span>
+          <input name="email" type="email" autoComplete="email" required />
+        </label>
+        <label className="filter">
+          <span className="muted">Password</span>
+          <input name="password" type="password" autoComplete="current-password" minLength={6} required />
+        </label>
+        <button type="submit" name="sign-in">
+          Sign in
+        </button>
+        <button type="submit" name="create">
+          Create account
+        </button>
+        {message && <span className="muted">{message}</span>}
+      </form>
+    </>
   );
 }
 
