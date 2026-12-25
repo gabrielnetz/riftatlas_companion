@@ -26,6 +26,11 @@ export interface ReplayState extends LiveSnapshot {
   playerTurnCounts?: Record<string, number>;
   firstPlayerId?: string;
   gameOutcome?: { winnerPlayerIds: string[]; reason: string };
+  // When a match's first room opened. Each Bo3 game after the first is played in
+  // a room of its own; replays from before RiftAtlas added this field lack it.
+  seriesStartedAt?: number;
+  // Bo3 games each player had won before this game, by player id; absent in game 1.
+  winsByPlayerId?: Record<string, number>;
 }
 
 export interface PlayerSide {
@@ -63,8 +68,20 @@ export interface GameRecord {
   opponent: PlayerSide & { deck?: Record<string, DecklistEntry[]> };
 }
 
-// Bump when gameRecord's output changes, so stored records are rebuilt.
-export const GAME_RECORD_VERSION = 3;
+// What one replay says about its game. RiftAtlas moves a Bo3 to the next game's
+// room before a game's outcome reaches its replay, so only a match's last game
+// has one; settleMatches settles the others from the next game's win counts.
+export interface ReplayGame extends Omit<GameRecord, 'won' | 'endReason'> {
+  outcome: Pick<GameRecord, 'won' | 'endReason'> | null;
+  seriesStartedAt: number;
+  winsBefore: Record<string, number>;
+}
+
+// Bump when replayGame's output changes, so stored games are rebuilt.
+export const GAME_RECORD_VERSION = 4;
+
+// The winner's score in a game won on points.
+const VICTORY_SCORE = 8;
 
 const GAME_KEY = /^(\w+):(\d+):(\d+):(\d+)$/;
 
@@ -89,10 +106,10 @@ function playerSide(player: ReplayPlayer): PlayerSide {
   };
 }
 
-// Null for a game that ended without an outcome.
-export function gameRecord(replay: Replay): GameRecord | null {
+// Null for a Bo1 game that ended without an outcome.
+export function replayGame(replay: Replay): ReplayGame | null {
   const final = replay.frames.at(-1)?.state;
-  if (!final?.gameOutcome) return null;
+  if (!final || (!final.gameOutcome && final.matchFormat !== 'bo3')) return null;
 
   const keyParts = GAME_KEY.exec(replay.replayId);
   const me = final.players.find((player) => player.id === replay.viewerPlayerId);
@@ -111,8 +128,9 @@ export function gameRecord(replay: Replay): GameRecord | null {
     endedAt: replay.completedAt,
     turns: final.turnNumber,
     wentFirst: final.firstPlayerId === me.id,
-    won: final.gameOutcome.winnerPlayerIds.includes(me.id),
-    endReason: final.gameOutcome.reason,
+    outcome: final.gameOutcome ? { won: final.gameOutcome.winnerPlayerIds.includes(me.id), endReason: final.gameOutcome.reason } : null,
+    seriesStartedAt: final.seriesStartedAt ?? Number(roomCreatedAt),
+    winsBefore: final.winsByPlayerId ?? {},
     me: {
       ...playerSide(me),
       registeredDeck,
@@ -122,4 +140,29 @@ export function gameRecord(replay: Replay): GameRecord | null {
     },
     opponent: playerSide(opponent),
   };
+}
+
+// One player's records, with each Bo3's games under the matchKey of its first
+// stored game. A game without an outcome takes it from the next game, and is
+// left out while that game is not stored.
+export function settleMatches(games: ReplayGame[]): GameRecord[] {
+  const gamesBySeries = Map.groupBy(games, (game) => game.seriesStartedAt);
+  return games.flatMap((game) => {
+    const series = gamesBySeries.get(game.seriesStartedAt)!;
+    const next = series.find((other) => other.gameNumber === game.gameNumber + 1);
+    const result = game.outcome ?? (next && game.matchFormat === 'bo3' ? resultFromNextGame(game, next) : null);
+    if (!result) return [];
+    const first = series.reduce((earliest, other) => (other.gameNumber < earliest.gameNumber ? other : earliest));
+    const { outcome, seriesStartedAt, winsBefore, ...record } = game;
+    return [{ ...record, ...result, matchKey: first.matchKey }];
+  });
+}
+
+// The winner's win count is one higher in the next game. A game won below the
+// victory score was conceded.
+function resultFromNextGame(game: ReplayGame, next: ReplayGame): Pick<GameRecord, 'won' | 'endReason'> {
+  const myWins = (side: ReplayGame) => side.winsBefore[game.me.playerId] ?? 0;
+  const won = myWins(next) > myWins(game);
+  const winnerScore = (won ? game.me : game.opponent).score;
+  return { won, endReason: winnerScore >= VICTORY_SCORE ? 'score' : 'concession' };
 }

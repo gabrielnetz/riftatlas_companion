@@ -4,7 +4,7 @@ import type { TournamentList } from '@/src/core/decks/riftools';
 import type { Group, GroupMate } from '@/src/core/sharing/group-mates';
 import type { GameNote } from '@/src/core/notes/note';
 import type { EncodedReplay } from '@/src/core/replay/decode';
-import type { GameRecord } from '@/src/core/replay/game-record';
+import type { ReplayGame } from '@/src/core/replay/game-record';
 
 export interface StoredReplay {
   gameKey: string;
@@ -22,8 +22,8 @@ export interface StoredCardCatalog {
 export interface StoredGameRecord {
   gameKey: string;
   version: number;
-  // Null for a game that ended without an outcome.
-  record: GameRecord | null;
+  // Null for a Bo1 game that ended without an outcome.
+  record: ReplayGame | null;
 }
 
 // The opponent's decklist from RiftAtlas's game history, as text; null when

@@ -13,7 +13,7 @@ export function tally(records: GameRecord[]): Tally {
 export type WinRateBy = 'match' | 'game';
 
 // A Bo1 game is a match of its own, even when a room hosts several.
-const matchOf = (record: GameRecord) => (record.matchFormat === 'bo3' ? record.matchKey : record.gameKey);
+export const matchOf = (record: GameRecord) => (record.matchFormat === 'bo3' ? record.matchKey : record.gameKey);
 
 // A match is won with more game wins than losses. A tied one, unfinished or
 // split by the filters, is left out.
