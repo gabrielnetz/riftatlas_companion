@@ -1,4 +1,28 @@
-import { groupMateIds, ME, type Players, type ShownPlayers } from '@/src/core/sharing/players';
+import { colourOrder, groupMateIds, ME, type Players, type ShownPlayers } from '@/src/core/sharing/players';
+
+// Categorical colours that stay apart for colour-blind readers on the dashboard's
+// rows; past three, no set does, so later players are grey. Win green, loss red
+// and the theme gold are left out.
+const PLAYER_COLOURS = ['#338ced', '#e76624', '#00a888'];
+
+export function playerColours(players: Players): (userId: string | null) => string {
+  const order = colourOrder(players);
+  return (userId) => PLAYER_COLOURS[order.indexOf(userId)] ?? 'var(--muted)';
+}
+
+export interface Player {
+  name: string;
+  colour: string;
+}
+
+export function PlayerName({ name, colour }: Player) {
+  return (
+    <span className="player-name">
+      <span className="player-dot" style={{ background: colour }} />
+      {name}
+    </span>
+  );
+}
 
 interface PlayerChecklistProps {
   players: Players;

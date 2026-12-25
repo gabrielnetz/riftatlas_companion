@@ -14,7 +14,7 @@ import {
 import { defaultListNames } from '@/src/core/stats/lists';
 import { matchupMatrix, tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
 import { groupSessions } from '@/src/core/stats/sessions';
-import { shownPlayerNames, type ShownPlayers } from '@/src/core/sharing/players';
+import { ME, shownPlayerNames, type ShownPlayers } from '@/src/core/sharing/players';
 import { replayViewerUrl } from '@/src/shell/riftatlas/replay-viewer';
 import { db } from '@/src/shell/storage/db';
 import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
@@ -25,7 +25,7 @@ import { useDashboardData, useDeckLabels, useLabels } from './hooks';
 import { LabelPicker } from './labels';
 import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matchups';
 import { NotesPanel } from './notes';
-import { PlayerChecklist } from './players';
+import { PlayerChecklist, playerColours } from './players';
 import { Sideboarding } from './sideboarding';
 import { NoteList, RESULT_UNITS, Session, sessionSpan } from './sessions';
 import { FriendsDrawer } from './sharing';
@@ -127,6 +127,11 @@ export function App() {
     ]),
   );
   const playerName = (record: GameRecord) => (record.player ? (data.players.mates.get(record.player) ?? 'Unnamed') : null);
+  const playerColour = playerColours(data.players);
+  const showsOnlyMine = shownPlayers.size === 1 && shownPlayers.has(null);
+  const playerOf = showsOnlyMine
+    ? undefined
+    : (record: GameRecord) => ({ name: playerName(record) ?? ME, colour: playerColour(record.player ?? null) });
   // A group-mate's lists show under their name, with their names and labels for them.
   const listName = (record: GameRecord) => {
     const names = record.player ? data.mates.listNames : listNames.labels;
@@ -278,7 +283,7 @@ export function App() {
             notesByGame={byGame}
             cardName={cardName}
             catalog={catalog}
-            playerName={playerName}
+            playerOf={playerOf}
             opponentLabels={sessionLabels.opponent}
             matchLabels={sessionLabels.match}
             onReplay={openReplay}

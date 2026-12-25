@@ -23,3 +23,9 @@ export function shownPlayerNames(shown: ShownPlayers, { mates }: Players): strin
   const mateNames = [...shown].flatMap((userId) => (userId === null ? [] : [mates.get(userId) ?? 'Unnamed'])).sort();
   return shown.has(null) ? [ME, ...mateNames] : mateNames;
 }
+
+// The user first, then group-mates by name: the order players take colours in, so
+// a player keeps theirs whoever else is shown.
+export function colourOrder({ mates }: Players): (string | null)[] {
+  return [null, ...[...mates].sort(([, a], [, b]) => a.localeCompare(b)).map(([userId]) => userId)];
+}
