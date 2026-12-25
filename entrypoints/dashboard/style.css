@@ -865,6 +865,11 @@ button.list-tag {
   top: 12px;
 }
 
+/* Divides the player's columns from the opponent's. */
+.games .opponent-start {
+  border-left: 1px solid var(--gold-dim);
+}
+
 .games tr.notes-row td {
   padding-left: 24px;
   background: var(--surface);
