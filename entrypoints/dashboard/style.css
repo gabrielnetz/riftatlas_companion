@@ -779,6 +779,7 @@ button.list-tag {
 }
 
 .replay-button,
+.help-button,
 .friends-drawer button[type='submit'] {
   padding: 3px 12px;
   border: 1px solid var(--gold-dim);
@@ -789,6 +790,7 @@ button.list-tag {
 }
 
 .replay-button:hover:enabled,
+.help-button:hover,
 .friends-drawer button[type='submit']:hover {
   background: rgb(200 170 110 / 0.1);
 }
@@ -1131,4 +1133,47 @@ button.list-tag {
   gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
+}
+
+/* Help: how the companion works, over the dashboard. */
+.help-button {
+  display: block;
+  margin-top: 10px;
+}
+
+.help {
+  box-sizing: border-box;
+  width: min(640px, 92vw);
+  max-height: 86vh;
+  padding: 18px 24px 16px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.6);
+}
+
+/* After the title's gold rule, at the right edge. */
+.help .panel-header .icon-button {
+  order: 1;
+  font-size: 18px;
+}
+
+.help::backdrop {
+  background: rgb(5 8 12 / 0.7);
+}
+
+.help h3 {
+  margin: 16px 0 6px;
+  font-size: 16px;
+}
+
+.help ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.help li + li {
+  margin-top: 4px;
 }

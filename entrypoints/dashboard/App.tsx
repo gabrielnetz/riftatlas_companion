@@ -23,6 +23,7 @@ import { useCardCatalog } from '@/src/shell/ui/use-card-catalog';
 import { BattlefieldTable } from './battlefields';
 import { CardPerformance } from './card-table';
 import { CardArt, shortName, type CardName } from './cards';
+import { HelpButton } from './help';
 import { useDashboardData, useDeckLabels, useLabels } from './hooks';
 import { LabelPicker } from './labels';
 import { MatchupTable, percent, record, type Matchup, type RowsBy } from './matchups';
@@ -217,6 +218,7 @@ export function App() {
     <div className="shell">
       <aside className="sidebar">
         <h1>RiftAtlas Companion</h1>
+        <HelpButton />
         {DEMO && <span className="label">Demo data</span>}
         {data.records.length > 0 && (
           <Showing
