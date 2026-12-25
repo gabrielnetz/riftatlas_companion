@@ -122,6 +122,7 @@ function columns(cardName: CardName, catalog: Map<string, Card>): Column[] {
         </td>
       ),
     },
+    winRateColumn('Kept', 'Win rate when dealt and kept', (stats) => stats.kept),
     winRateColumn('Mulliganed', 'Win rate when mulliganed', (stats) => stats.mulliganed),
     winRateColumn('2+ in hand', 'Two or more copies in hand', (stats) => stats.twoOrMoreInHand),
     numberColumn('Turn played', 'Average own turn a copy was played', (stats) => stats.averageTurnPlayed, oneDecimal),

@@ -42,6 +42,7 @@ describe('cardStats', () => {
       played: { wins: 1, games: 1 },
       notSeen: { wins: 1, games: 1 },
       dealt: 1,
+      kept: { wins: 1, games: 1 },
       mulliganed: none,
       twoOrMoreInHand: { wins: 1, games: 1 },
       byTurnPlayed: [none, { wins: 1, games: 1 }, none, none, none],
@@ -54,6 +55,7 @@ describe('cardStats', () => {
       played: { wins: 1, games: 2 },
       notSeen: { wins: 0, games: 1 },
       dealt: 2,
+      kept: { wins: 0, games: 1 },
       mulliganed: { wins: 1, games: 1 },
       byTurnPlayed: [{ wins: 0, games: 1 }, none, none, { wins: 1, games: 1 }, none],
     });
