@@ -28,9 +28,8 @@ Downloads stay until you delete them.
 Signing in is optional, and only needed to share your games with friends. If you sign in, the extension uses
 [Supabase](https://supabase.com) to run the account and store shared data:
 
-- Your account: your email address, and your password (held by Supabase Auth). If you sign in with Discord,
-  Discord gives Supabase your email address and Discord username instead.
-- The name you choose to show to your groups.
+- Your account: you sign in with Discord, which gives Supabase your email address and Discord username. Your
+  groups see your Discord username.
 - The data listed under "Data kept in your browser", except the card catalog and tournament decklists.
 
 What you upload is visible only to you and to the members of groups you create or join. Their shared data is

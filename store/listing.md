@@ -30,7 +30,7 @@ After each game, the extension keeps the official RiftAtlas replay, so you can r
 - sideboarding: which cards came in and out, and how those games went
 - sessions, with the notes you take during play (Alt+Shift+N)
 
-Sharing is optional: sign in with Discord or an email address, create or join a group with an invite code, and see each other's games and notes, filtered by player or group.
+Sharing is optional: sign in with Discord, create or join a group with an invite code, and see each other's games and notes, filtered by player or group.
 
 Your games stay in your browser unless you sign in to share. Replays are also saved as JSON files in your Downloads folder.
 
@@ -62,12 +62,11 @@ Helps Riftbound players test decks on RiftAtlas: draw odds and likely opponent l
 
 **Remote code:** No. The card catalog is parsed from RiftAtlas's script files as data and never executed.
 
-**Data usage:** tick these, and all three certifications.
+**Data usage:** tick these two, and all three certifications.
 
 | Data type | What and when |
 |---|---|
-| Personally identifiable information | The email address, and Discord username when signing in with Discord. Only when the user signs in to share. |
-| Authentication information | The password, sent to Supabase Auth when signing in with an email address. |
+| Personally identifiable information | The email address and Discord username Discord shares at sign-in. Only when the user signs in to share. |
 | Website content | RiftAtlas replays (with both players' display names), opponent decklists and notes, uploaded when signed in and shown to the user's groups. |
 
 **Privacy policy URL:** host `store/privacy-policy.md` at a public address and give that address.
