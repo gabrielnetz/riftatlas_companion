@@ -1,6 +1,6 @@
 # RiftAtlas Companion privacy policy
 
-Effective 24 December 2026.
+Effective 25 December 2026.
 
 RiftAtlas Companion is a Chrome extension for testing Riftbound decks on RiftAtlas. This policy says what data it
 handles, where that data goes, and how to have it deleted.
@@ -19,8 +19,8 @@ Downloads stay until you delete them.
 ## Data the extension reads from websites
 
 - **RiftAtlas (play.riftatlas.com):** the extension follows the game shown in your RiftAtlas tab and requests
-  replays of your own recent games. It uses your existing RiftAtlas login for that request and never reads or
-  stores your RiftAtlas password or login tokens.
+  replays of your own recent games. It uses your existing RiftAtlas login: like the RiftAtlas page, it requests a
+  short-lived token, uses it for these requests only, and never stores it. It never sees your RiftAtlas password.
 - **RiftTools (riftools.app):** the extension downloads public tournament decklists. It sends nothing about you.
 
 ## Data shared when you sign in
@@ -43,7 +43,7 @@ downloaded to your browser in the same way.
 ## Deleting your data
 
 Remove the extension to delete what is in your browser. To have your account and everything you
-uploaded deleted from the server, email [contact email].
+uploaded deleted from the server, email gndb54@gmail.com.
 
 ## Changes
 
