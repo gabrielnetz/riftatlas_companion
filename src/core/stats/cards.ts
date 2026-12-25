@@ -22,8 +22,9 @@ export interface CardStats {
   played: Tally;
   // Neither dealt nor ever in hand.
   notSeen: Tally;
-  // Dealt, and the games it was then mulliganed.
+  // Dealt, and the games it was then kept or mulliganed.
   dealt: number;
+  kept: Tally;
   mulliganed: Tally;
   twoOrMoreInHand: Tally;
   // By the turn a copy was first played, see TURN_BUCKETS.
@@ -60,6 +61,7 @@ function statsOf(cardCode: string, games: GameRecord[]): CardStats {
     played: gamesWhere((copies) => copies.some((copy) => copy.playedOn !== null)),
     notSeen: gamesWhere((copies) => !copies.some((copy) => copy.dealt || isHeld(copy))),
     dealt: gamesWhere((copies) => copies.some((copy) => copy.dealt)).games,
+    kept: gamesWhere((copies) => copies.some((copy) => copy.dealt && !copy.mulliganed)),
     mulliganed: gamesWhere((copies) => copies.some((copy) => copy.mulliganed)),
     twoOrMoreInHand: gamesWhere((copies) => copies.filter(isHeld).length >= 2),
     byTurnPlayed,
