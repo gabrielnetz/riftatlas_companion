@@ -16,7 +16,8 @@ export const supabase = createClient(PROJECT_URL, PUBLISHABLE_KEY, {
 });
 
 // Discord sends the user back through Supabase to this extension's chromiumapp.org
-// address, with a code that is exchanged for the session.
+// address, with a code that is exchanged for the session. The flow id picks this
+// attempt's code verifier, in case another sign-in was started since.
 export async function signInWithDiscord(): Promise<void> {
   const signIn = await supabase.auth.signInWithOAuth({
     provider: 'discord',
@@ -26,7 +27,7 @@ export async function signInWithDiscord(): Promise<void> {
   const redirect = new URL((await browser.identity.launchWebAuthFlow({ url: signIn.data.url, interactive: true }))!);
   const code = redirect.searchParams.get('code');
   if (!code) throw new Error(redirect.searchParams.get('error_description') ?? 'Discord sign-in was not completed.');
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { error } = await supabase.auth.exchangeCodeForSession(code, { flowId: signIn.data.flowId ?? undefined });
   if (error) throw error;
 }
 
