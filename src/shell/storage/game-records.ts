@@ -2,7 +2,7 @@ import { parseDecklistText } from '@/src/core/decks/decklist-text';
 import { linkNotes } from '@/src/core/notes/link-notes';
 import type { GameNote } from '@/src/core/notes/note';
 import { decodeReplay, type EncodedReplay } from '@/src/core/replay/decode';
-import { GAME_RECORD_VERSION, gameRecord, type GameRecord, type Replay } from '@/src/core/replay/game-record';
+import { GAME_RECORD_VERSION, replayGame, settleMatches, type GameRecord, type Replay, type ReplayGame } from '@/src/core/replay/game-record';
 import { memberKey, memberRecord, type GroupMate } from '@/src/core/sharing/group-mates';
 import { db } from './db';
 
@@ -20,9 +20,9 @@ export async function loadGameRecords(): Promise<GameRecord[]> {
     records.set(gameKey, record);
   }
   const opponentDecks = new Map((await db.opponentDecks.toArray()).map(({ gameKey, decklist }) => [gameKey, decklist]));
-  return [...records.values()]
-    .filter((record) => record !== null)
-    .map((record) => withOpponentDeck(record, opponentDecks.get(record.gameKey)));
+  return settleMatches([...records.values()].filter((record) => record !== null)).map((record) =>
+    withOpponentDeck(record, opponentDecks.get(record.gameKey)),
+  );
 }
 
 // Group-mates' games, keyed apart from the user's own by memberRecord.
@@ -42,9 +42,12 @@ export async function loadMemberRecords(mates: GroupMate[]): Promise<GameRecord[
   const opponentDecks = new Map(
     mates.flatMap(({ userId, opponentDecks }) => opponentDecks.map(({ gameKey, decklist }) => [memberKey(userId, gameKey), decklist])),
   );
-  return [...records]
-    .filter(([, { record }]) => record !== null)
-    .map(([key, { uploader, record }]) => memberRecord(uploader, withOpponentDeck(record!, opponentDecks.get(key))));
+  const gamesByUploader = Map.groupBy([...records.values()], ({ uploader }) => uploader);
+  return [...gamesByUploader].flatMap(([uploader, games]) =>
+    settleMatches(games.flatMap(({ record }) => (record ? [record] : []))).map((record) =>
+      memberRecord(uploader, withOpponentDeck(record, opponentDecks.get(memberKey(uploader, record.gameKey)))),
+    ),
+  );
 }
 
 // The notes linked to one game, as the dashboard links them: other games in its
@@ -70,9 +73,9 @@ function withOpponentDeck(record: GameRecord, decklist: string | null | undefine
   }
 }
 
-function recordFromReplay(gameKey: string, replay: EncodedReplay): GameRecord | null {
+function recordFromReplay(gameKey: string, replay: EncodedReplay): ReplayGame | null {
   try {
-    return gameRecord(decodeReplay(replay) as Replay);
+    return replayGame(decodeReplay(replay) as Replay);
   } catch (error) {
     console.warn(`[rb-companion] cannot read the replay of ${gameKey}`, error);
     return null;

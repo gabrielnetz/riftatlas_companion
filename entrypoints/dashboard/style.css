@@ -837,6 +837,34 @@ button.list-tag {
   color: var(--loss);
 }
 
+.games tr.match-row td {
+  padding: 8px 8px 0;
+  background: none;
+  font: 600 13px var(--display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+/* A rail down the left of a match's rows, from its match row to its last game. */
+.games tbody.match td:first-child {
+  position: relative;
+}
+
+.games tbody.match td:first-child::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: 0;
+  left: -10px;
+  width: 2px;
+  background: var(--gold-dim);
+}
+
+.games tbody.match tr.match-row td::before {
+  top: 12px;
+}
+
 .games tr.notes-row td {
   padding-left: 24px;
   background: var(--surface);

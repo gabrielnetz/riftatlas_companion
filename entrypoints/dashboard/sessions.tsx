@@ -1,7 +1,7 @@
 import type { Card } from '@/src/core/cards/catalog';
 import type { GameNote } from '@/src/core/notes/note';
 import type { GameRecord } from '@/src/core/replay/game-record';
-import { tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
+import { matchOf, tallyBy, type WinRateBy } from '@/src/core/stats/matchups';
 import { CardLabel, type CardName } from './cards';
 import { DeckHover } from './deck-view';
 import type { LabelStore } from './hooks';
@@ -118,22 +118,39 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
             <th>Match</th>
           </tr>
         </thead>
-        <tbody>
-          {[...games].reverse().map((game) => (
-            <GameRows
-              key={game.gameKey}
-              game={game}
-              notes={notesByGame.get(game.gameKey) ?? []}
-              playerName={playerName(game)}
-              cardName={cardName}
-              catalog={catalog}
-              onReplay={onReplay}
-              {...labelStores}
-            />
-          ))}
-        </tbody>
+        {[...Map.groupBy(games, matchOf).values()].reverse().map((matchGames) => (
+          <tbody key={matchGames[0]!.gameKey} className={matchGames.length > 1 ? 'match' : undefined}>
+            {matchGames.length > 1 && <MatchRow games={matchGames} />}
+            {matchGames.map((game) => (
+              <GameRows
+                key={game.gameKey}
+                game={game}
+                notes={notesByGame.get(game.gameKey) ?? []}
+                playerName={playerName(game)}
+                cardName={cardName}
+                catalog={catalog}
+                onReplay={onReplay}
+                {...labelStores}
+              />
+            ))}
+          </tbody>
+        ))}
       </table>
     </section>
+  );
+}
+
+// Heads the games of a Bo3 with the match's result.
+function MatchRow({ games }: { games: GameRecord[] }) {
+  const wins = games.filter((game) => game.won).length;
+  const losses = games.length - wins;
+  const [result, resultClass] = wins === losses ? ['Unfinished', 'muted'] : wins > losses ? ['Won', 'win'] : ['Lost', 'loss'];
+  return (
+    <tr className="match-row">
+      <td colSpan={10}>
+        Match <span className={resultClass}>{result}</span> {wins}-{losses}
+      </td>
+    </tr>
   );
 }
 
