@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../replay/game-record';
 import { matchTally } from '../stats/matchups';
 import { groupMateData, memberRecord, splitMemberGameKey } from './group-mates';
-import { groupMateIds, ME, shownPlayerNames } from './players';
+import { colourOrder, groupMateIds, ME, shownPlayerNames } from './players';
 
 function game(won: boolean, gameNumber: number): GameRecord {
   return {
@@ -74,5 +74,9 @@ describe('players', () => {
   it('names the shown players, the user first', () => {
     expect(shownPlayerNames(new Set(['bob', null, 'alice']), players)).toEqual([ME, 'Alice', 'Bob']);
     expect(shownPlayerNames(new Set(['bob']), players)).toEqual(['Bob']);
+  });
+
+  it('orders players for colours, the user first, then group-mates by name', () => {
+    expect(colourOrder({ ...players, mates: new Map([['bob', 'Bob'], ['alice', 'Alice']]) })).toEqual([null, 'alice', 'bob']);
   });
 });

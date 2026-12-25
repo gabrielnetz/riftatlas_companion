@@ -8,6 +8,7 @@ import { DeckHover } from './deck-view';
 import type { LabelStore } from './hooks';
 import { LabelChips } from './labels';
 import { percent, record } from './matchups';
+import { PlayerName, type Player } from './players';
 import { SwapsHover } from './sideboarding';
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -91,8 +92,8 @@ interface SessionProps extends MatchLabelStores {
   catalog: Map<string, Card>;
   onReplay: OnReplay;
   onDelete: OnDelete;
-  // A group-mate's name for their games; null for the user's.
-  playerName: (game: GameRecord) => string | null;
+  // Who played each game; absent when only the user's games show.
+  playerOf: ((game: GameRecord) => Player) | undefined;
 }
 
 export function Session({
@@ -103,9 +104,10 @@ export function Session({
   catalog,
   onReplay,
   onDelete,
-  playerName,
+  playerOf,
   ...labelStores
 }: SessionProps) {
+  const columnCount = playerOf ? 11 : 10;
   // By name: a legend can have several printings, with different card codes.
   const gamesByOpponent = new Map<string, GameRecord[]>();
   for (const game of games) {
@@ -134,12 +136,13 @@ export function Session({
             <th rowSpan={2}>Result</th>
             <th rowSpan={2}>Turn order</th>
             <th rowSpan={2}>Score</th>
-            <th colSpan={2}>Player</th>
+            <th colSpan={playerOf ? 3 : 2}>Player</th>
             <th colSpan={2} className="opponent-start">Opponent</th>
             <th colSpan={2}>Labels</th>
             <th rowSpan={2} />
           </tr>
           <tr>
+            {playerOf && <th>Name</th>}
             <th>Legend</th>
             <th>Battlefield</th>
             <th className="opponent-start">Legend</th>
@@ -153,13 +156,14 @@ export function Session({
           const deleteButton = onDelete && !matchGames[0]!.player && <DeleteButton games={matchGames} onDelete={onDelete} />;
           return (
             <tbody key={matchGames[0]!.gameKey} className={isSeries ? 'match' : undefined}>
-              {isSeries && <MatchRow games={matchGames} deleteButton={deleteButton} />}
+              {isSeries && <MatchRow games={matchGames} columnCount={columnCount} deleteButton={deleteButton} />}
               {matchGames.map((game) => (
                 <GameRows
                   key={game.gameKey}
                   game={game}
                   notes={notesByGame.get(game.gameKey) ?? []}
-                  playerName={playerName(game)}
+                  player={playerOf?.(game)}
+                  columnCount={columnCount}
                   cardName={cardName}
                   catalog={catalog}
                   onReplay={onReplay}
@@ -176,13 +180,13 @@ export function Session({
 }
 
 // Heads the games of a Bo3 with the match's result.
-function MatchRow({ games, deleteButton }: { games: GameRecord[]; deleteButton: ReactNode }) {
+function MatchRow({ games, columnCount, deleteButton }: { games: GameRecord[]; columnCount: number; deleteButton: ReactNode }) {
   const wins = games.filter((game) => game.won).length;
   const losses = games.length - wins;
   const [result, resultClass] = wins === losses ? ['Unfinished', 'muted'] : wins > losses ? ['Won', 'win'] : ['Lost', 'loss'];
   return (
     <tr className="match-row">
-      <td colSpan={9}>
+      <td colSpan={columnCount - 1}>
         Match <span className={resultClass}>{result}</span> {wins}-{losses}
       </td>
       <td>{deleteButton}</td>
@@ -192,7 +196,8 @@ function MatchRow({ games, deleteButton }: { games: GameRecord[]; deleteButton: 
 
 interface GameRowsProps extends MatchLabelStores {
   game: GameRecord;
-  playerName: string | null;
+  player: Player | undefined;
+  columnCount: number;
   notes: GameNote[];
   cardName: CardName;
   catalog: Map<string, Card>;
@@ -200,7 +205,18 @@ interface GameRowsProps extends MatchLabelStores {
   deleteButton: ReactNode;
 }
 
-function GameRows({ game, playerName, notes, cardName, catalog, onReplay, deleteButton, opponentLabels, matchLabels }: GameRowsProps) {
+function GameRows({
+  game,
+  player,
+  columnCount,
+  notes,
+  cardName,
+  catalog,
+  onReplay,
+  deleteButton,
+  opponentLabels,
+  matchLabels,
+}: GameRowsProps) {
   const labelCell = ({ labels, inUse, save }: LabelStore) => (
     <td>
       <LabelChips
@@ -224,8 +240,12 @@ function GameRows({ game, playerName, notes, cardName, catalog, onReplay, delete
           {game.me.score}-{game.opponent.score}
           {game.endReason === 'score' ? '' : <span className="muted"> ({game.endReason})</span>}
         </td>
+        {player && (
+          <td>
+            <PlayerName {...player} />
+          </td>
+        )}
         <td>
-          {playerName && <span className="muted">{playerName} </span>}
           <CardLabel cardCode={game.me.legend} name={cardName(game.me.legend)} kind="legend" />
         </td>
         <td>
@@ -252,7 +272,7 @@ function GameRows({ game, playerName, notes, cardName, catalog, onReplay, delete
       </tr>
       {notes.length > 0 && (
         <tr className="notes-row">
-          <td colSpan={10}>
+          <td colSpan={columnCount}>
             <NoteList notes={notes} />
           </td>
         </tr>

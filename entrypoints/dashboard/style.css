@@ -254,6 +254,19 @@ h2 {
   accent-color: var(--gold);
 }
 
+.player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.player-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
 .label-pickers {
   display: flex;
   flex-wrap: wrap;
