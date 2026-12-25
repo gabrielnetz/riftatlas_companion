@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../replay/game-record';
 import { matchTally } from '../stats/matchups';
 import { groupMateData, memberRecord, splitMemberGameKey } from './group-mates';
-import { ME, groupOption, pickedPlayers, playerOptions } from './players';
+import { groupMateIds, ME, shownPlayerNames } from './players';
 
 function game(won: boolean, gameNumber: number): GameRecord {
   return {
@@ -57,24 +57,22 @@ describe('groupMateData', () => {
   });
 });
 
-describe('pickedPlayers', () => {
+describe('players', () => {
   const players = {
     myUserId: 'me',
     mates: new Map([
       ['alice', 'Alice'],
       ['bob', 'Bob'],
-      ['carol', 'Carol'],
     ]),
-    groups: [{ id: 'g', name: 'Testers', memberIds: ['me', 'alice', 'bob'] }],
+    groups: [{ id: 'g', name: 'Testers', memberIds: ['me', 'bob', 'alice'] }],
   };
 
-  it('offers the user, each group-mate and each group', () => {
-    expect(playerOptions(players)).toEqual([ME, 'Alice', 'Bob', 'Carol', 'Testers (group)']);
+  it("lists a group's members other than the user", () => {
+    expect(groupMateIds(players.groups[0]!, 'me')).toEqual(['bob', 'alice']);
   });
 
-  it('shows the picked people and the members of picked groups, the user as null', () => {
-    expect(pickedPlayers(new Set([ME, 'Carol']), players)).toEqual(new Set([null, 'carol']));
-    expect(pickedPlayers(new Set([groupOption('Testers')]), players)).toEqual(new Set([null, 'alice', 'bob']));
-    expect(pickedPlayers(new Set(), players)).toBe('all');
+  it('names the shown players, the user first', () => {
+    expect(shownPlayerNames(new Set(['bob', null, 'alice']), players)).toEqual([ME, 'Alice', 'Bob']);
+    expect(shownPlayerNames(new Set(['bob']), players)).toEqual(['Bob']);
   });
 });

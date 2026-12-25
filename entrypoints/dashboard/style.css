@@ -231,6 +231,29 @@ h2 {
   cursor: pointer;
 }
 
+/* Whose games show: the user, then each group with its members indented. */
+.player-checklist,
+.player-checklist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-checklist ul {
+  padding-left: 22px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.check input {
+  accent-color: var(--gold);
+}
+
 .label-pickers {
   display: flex;
   flex-wrap: wrap;
