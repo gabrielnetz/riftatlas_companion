@@ -12,8 +12,23 @@ const sessionStore = {
 };
 
 export const supabase = createClient(PROJECT_URL, PUBLISHABLE_KEY, {
-  auth: { storage: sessionStore, detectSessionInUrl: false },
+  auth: { storage: sessionStore, detectSessionInUrl: false, flowType: 'pkce' },
 });
+
+// Discord sends the user back through Supabase to this extension's chromiumapp.org
+// address, with a code that is exchanged for the session.
+export async function signInWithDiscord(): Promise<void> {
+  const signIn = await supabase.auth.signInWithOAuth({
+    provider: 'discord',
+    options: { redirectTo: browser.identity.getRedirectURL(), skipBrowserRedirect: true },
+  });
+  if (signIn.error) throw signIn.error;
+  const redirect = new URL((await browser.identity.launchWebAuthFlow({ url: signIn.data.url, interactive: true }))!);
+  const code = redirect.searchParams.get('code');
+  if (!code) throw new Error(redirect.searchParams.get('error_description') ?? 'Discord sign-in was not completed.');
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) throw error;
+}
 
 // PostgREST returns at most this many rows a request.
 const PAGE_SIZE = 1000;
