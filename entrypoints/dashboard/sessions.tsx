@@ -105,14 +105,14 @@ export function Session({ games, winRateBy, notesByGame, cardName, catalog, onRe
             <th rowSpan={2}>Turn order</th>
             <th rowSpan={2}>Score</th>
             <th colSpan={2}>Player</th>
-            <th colSpan={2}>Opponent</th>
+            <th colSpan={2} className="opponent-start">Opponent</th>
             <th colSpan={2}>Labels</th>
             <th rowSpan={2} />
           </tr>
           <tr>
             <th>Legend</th>
             <th>Battlefield</th>
-            <th>Legend</th>
+            <th className="opponent-start">Legend</th>
             <th>Battlefield</th>
             <th>Opponent deck</th>
             <th>Match</th>
@@ -177,7 +177,7 @@ function GameRows({ game, playerName, notes, cardName, catalog, onReplay, oppone
         <td>
           <CardLabel cardCode={game.me.battlefield} name={cardName(game.me.battlefield)} kind="battlefield" />
         </td>
-        <td>
+        <td className="opponent-start">
           {game.opponent.deck ? (
             <DeckHover deck={game.opponent.deck} catalog={catalog}>
               {opponentLegend}
